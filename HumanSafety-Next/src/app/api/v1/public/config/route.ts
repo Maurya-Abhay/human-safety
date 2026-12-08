@@ -1,0 +1,1 @@
+import{success}from"@/lib/http";export async function GET(){return success({appName:"HumanSafety",country:"India",currency:"INR",timezone:"Asia/Kolkata",mobileAppStatus:"not-published",emergencyDisclaimer:"HumanSafety is not an emergency dispatch service."})}

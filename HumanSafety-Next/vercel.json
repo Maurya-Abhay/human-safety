@@ -1,0 +1,32 @@
+{
+  "crons": [
+    {
+      "path": "/api/v1/jobs/check-in-scheduler",
+      "schedule": "*/5 * * * *"
+    },
+    {
+      "path": "/api/v1/jobs/process-notification-outbox",
+      "schedule": "* * * * *"
+    },
+    {
+      "path": "/api/v1/jobs/process-emergency-escalations",
+      "schedule": "*/5 * * * *"
+    },
+    {
+      "path": "/api/v1/jobs/process-device-events",
+      "schedule": "* * * * *"
+    },
+    {
+      "path": "/api/v1/jobs/reconcile-payments",
+      "schedule": "*/15 * * * *"
+    },
+    {
+      "path": "/api/v1/jobs/expire-sessions-and-tokens",
+      "schedule": "0 * * * *"
+    },
+    {
+      "path": "/api/v1/jobs/purge-expired-data",
+      "schedule": "0 3 * * *"
+    }
+  ]
+}

@@ -1,0 +1,1 @@
+import{success}from"@/lib/http";export async function GET(){return success({items:[{question:"Does HumanSafety dispatch emergency services?",answer:"No. Use local emergency calling options."},{question:"Does SOS mean help is on the way?",answer:"No. Delivery states show only verifiable notification progress."}]})}

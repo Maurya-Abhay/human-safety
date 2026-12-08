@@ -1,0 +1,1 @@
+import{success}from"@/lib/http";export async function GET(){return success({items:[{id:"hospital-clinic",name:"Hospital or clinic"},{id:"ambulance",name:"Ambulance provider"},{id:"police-help-desk",name:"Police or help desk"},{id:"petrol-support",name:"Petrol or support point"},{id:"other",name:"Other approved organization"}]})}

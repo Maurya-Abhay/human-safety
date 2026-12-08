@@ -1,0 +1,638 @@
+{
+  "generatedFrom": "HumanSafety-Next src/app/api/**/route.ts",
+  "routeCount": 191,
+  "methodCount": 245,
+  "routes": {
+    "/v1/admin/attachments/{attachmentId}": [
+      "GET"
+    ],
+    "/v1/admin/notifications/announcements": [
+      "GET",
+      "POST"
+    ],
+    "/v1/admin/notifications/inbox": [
+      "GET",
+      "PATCH"
+    ],
+    "/v1/admin/profile": [
+      "GET",
+      "PATCH"
+    ],
+    "/v1/admin/profile/password": [
+      "POST"
+    ],
+    "/v1/admin/profile/sessions": [
+      "GET",
+      "POST"
+    ],
+    "/v1/admin/profile/sessions/{sessionId}": [
+      "DELETE"
+    ],
+    "/v1/admin/resources/{resource}": [
+      "GET",
+      "POST"
+    ],
+    "/v1/admin/resources/{resource}/export": [
+      "GET"
+    ],
+    "/v1/admin/resources/{resource}/{id}": [
+      "GET",
+      "PATCH"
+    ],
+    "/v1/admin/resources/{resource}/{id}/actions/{action}": [
+      "POST"
+    ],
+    "/v1/admin/settings": [
+      "GET"
+    ],
+    "/v1/admin/settings/{key}": [
+      "PUT"
+    ],
+    "/v1/admin/settings/{key}/revert": [
+      "POST"
+    ],
+    "/v1/admin/staff": [
+      "GET",
+      "POST"
+    ],
+    "/v1/admin/staff/{staffId}": [
+      "GET",
+      "PATCH"
+    ],
+    "/v1/admin/staff/{staffId}/mfa": [
+      "POST"
+    ],
+    "/v1/admin/staff/{staffId}/permissions": [
+      "PUT"
+    ],
+    "/v1/admin/staff/{staffId}/resend-invitation": [
+      "POST"
+    ],
+    "/v1/admin/staff/{staffId}/revoke-sessions": [
+      "POST"
+    ],
+    "/v1/admin/support/tickets/{ticketId}/messages": [
+      "POST"
+    ],
+    "/v1/ai/conversations": [
+      "GET",
+      "POST"
+    ],
+    "/v1/ai/conversations/{conversationId}": [
+      "GET",
+      "DELETE"
+    ],
+    "/v1/ai/conversations/{conversationId}/messages": [
+      "POST"
+    ],
+    "/v1/ai/status": [
+      "GET"
+    ],
+    "/v1/auth/admin/login": [
+      "POST"
+    ],
+    "/v1/auth/admin/logout": [
+      "POST"
+    ],
+    "/v1/auth/admin/mfa/verify": [
+      "POST"
+    ],
+    "/v1/auth/admin/password/first-change": [
+      "POST"
+    ],
+    "/v1/auth/admin/password/forgot": [
+      "POST"
+    ],
+    "/v1/auth/admin/password/reset": [
+      "POST"
+    ],
+    "/v1/auth/admin/session": [
+      "GET"
+    ],
+    "/v1/auth/login": [
+      "POST"
+    ],
+    "/v1/auth/logout-all": [
+      "POST"
+    ],
+    "/v1/auth/mfa/disable": [
+      "POST"
+    ],
+    "/v1/auth/mfa/recovery": [
+      "POST"
+    ],
+    "/v1/auth/mfa/setup": [
+      "POST"
+    ],
+    "/v1/auth/mfa/verify-setup": [
+      "POST"
+    ],
+    "/v1/auth/otp/request": [
+      "POST"
+    ],
+    "/v1/auth/otp/verify": [
+      "POST"
+    ],
+    "/v1/auth/password/forgot": [
+      "POST"
+    ],
+    "/v1/auth/password/reset": [
+      "POST"
+    ],
+    "/v1/auth/register": [
+      "POST"
+    ],
+    "/v1/auth/session": [
+      "GET",
+      "POST"
+    ],
+    "/v1/auth/token/refresh": [
+      "POST"
+    ],
+    "/v1/billing/orders": [
+      "POST"
+    ],
+    "/v1/billing/payments/verify": [
+      "POST"
+    ],
+    "/v1/billing/plans": [
+      "GET"
+    ],
+    "/v1/billing/refund-requests": [
+      "POST"
+    ],
+    "/v1/billing/subscriptions": [
+      "GET",
+      "POST"
+    ],
+    "/v1/check-ins": [
+      "GET",
+      "POST"
+    ],
+    "/v1/check-ins/{checkInId}": [
+      "PATCH"
+    ],
+    "/v1/check-ins/{checkInId}/cancel": [
+      "POST"
+    ],
+    "/v1/check-ins/{checkInId}/complete": [
+      "POST"
+    ],
+    "/v1/check-ins/{checkInId}/snooze": [
+      "POST"
+    ],
+    "/v1/device-events": [
+      "GET",
+      "POST"
+    ],
+    "/v1/device-events/{eventId}/auto-confirm": [
+      "POST"
+    ],
+    "/v1/device-events/{eventId}/confirm": [
+      "POST"
+    ],
+    "/v1/device-events/{eventId}/dismiss": [
+      "POST"
+    ],
+    "/v1/devices": [
+      "GET"
+    ],
+    "/v1/devices/{deviceId}": [
+      "PATCH",
+      "DELETE"
+    ],
+    "/v1/devices/{deviceId}/push-token": [
+      "PUT",
+      "DELETE"
+    ],
+    "/v1/emergencies": [
+      "GET",
+      "POST"
+    ],
+    "/v1/emergencies/incoming": [
+      "GET"
+    ],
+    "/v1/emergencies/incoming/{emergencyId}": [
+      "GET"
+    ],
+    "/v1/emergencies/test": [
+      "POST"
+    ],
+    "/v1/emergencies/{emergencyId}": [
+      "GET"
+    ],
+    "/v1/emergencies/{emergencyId}/cancel": [
+      "POST"
+    ],
+    "/v1/emergencies/{emergencyId}/recipients": [
+      "GET"
+    ],
+    "/v1/emergencies/{emergencyId}/recipients/{recipientId}/acknowledge": [
+      "POST"
+    ],
+    "/v1/emergencies/{emergencyId}/resend-email": [
+      "POST"
+    ],
+    "/v1/emergencies/{emergencyId}/resolve": [
+      "POST"
+    ],
+    "/v1/emergencies/{emergencyId}/updates": [
+      "POST"
+    ],
+    "/v1/families": [
+      "GET",
+      "POST"
+    ],
+    "/v1/families/invitations": [
+      "GET"
+    ],
+    "/v1/families/invitations/{invitationId}/accept": [
+      "POST"
+    ],
+    "/v1/families/invitations/{invitationId}/decline": [
+      "POST"
+    ],
+    "/v1/families/join": [
+      "POST"
+    ],
+    "/v1/families/{familyId}": [
+      "GET",
+      "PATCH"
+    ],
+    "/v1/families/{familyId}/alert-preferences": [
+      "GET",
+      "PATCH"
+    ],
+    "/v1/families/{familyId}/invitations": [
+      "GET",
+      "POST"
+    ],
+    "/v1/families/{familyId}/invitations/{invitationId}": [
+      "DELETE"
+    ],
+    "/v1/families/{familyId}/invite-links": [
+      "GET",
+      "POST"
+    ],
+    "/v1/families/{familyId}/invite-links/{linkId}": [
+      "DELETE"
+    ],
+    "/v1/families/{familyId}/journeys": [
+      "GET",
+      "POST"
+    ],
+    "/v1/families/{familyId}/journeys/{journeyId}": [
+      "PATCH"
+    ],
+    "/v1/families/{familyId}/journeys/{journeyId}/updates": [
+      "POST"
+    ],
+    "/v1/families/{familyId}/leave": [
+      "POST"
+    ],
+    "/v1/families/{familyId}/location-shares": [
+      "GET",
+      "POST"
+    ],
+    "/v1/families/{familyId}/location-shares/{shareId}": [
+      "PATCH",
+      "DELETE"
+    ],
+    "/v1/families/{familyId}/location-shares/{shareId}/updates": [
+      "POST"
+    ],
+    "/v1/families/{familyId}/locations": [
+      "GET"
+    ],
+    "/v1/families/{familyId}/members": [
+      "GET"
+    ],
+    "/v1/families/{familyId}/members/{memberId}": [
+      "PATCH",
+      "DELETE"
+    ],
+    "/v1/families/{familyId}/safe-places": [
+      "GET",
+      "POST"
+    ],
+    "/v1/families/{familyId}/safe-places/{safePlaceId}": [
+      "DELETE"
+    ],
+    "/v1/families/{familyId}/transfer-ownership": [
+      "POST"
+    ],
+    "/v1/health/live": [
+      "GET"
+    ],
+    "/v1/health/ready": [
+      "GET"
+    ],
+    "/v1/incidents": [
+      "GET",
+      "POST"
+    ],
+    "/v1/incidents/{incidentId}": [
+      "GET"
+    ],
+    "/v1/incidents/{incidentId}/attachments": [
+      "POST"
+    ],
+    "/v1/incidents/{incidentId}/information": [
+      "POST"
+    ],
+    "/v1/jobs/check-in-scheduler": [
+      "GET",
+      "POST"
+    ],
+    "/v1/jobs/expire-sessions-and-tokens": [
+      "GET",
+      "POST"
+    ],
+    "/v1/jobs/process-device-events": [
+      "GET",
+      "POST"
+    ],
+    "/v1/jobs/process-emergency-escalations": [
+      "GET",
+      "POST"
+    ],
+    "/v1/jobs/process-notification-outbox": [
+      "GET",
+      "POST"
+    ],
+    "/v1/jobs/purge-expired-data": [
+      "GET",
+      "POST"
+    ],
+    "/v1/jobs/reconcile-payments": [
+      "GET",
+      "POST"
+    ],
+    "/v1/location-shares": [
+      "GET",
+      "POST"
+    ],
+    "/v1/location-shares/incoming": [
+      "GET"
+    ],
+    "/v1/location-shares/{shareId}": [
+      "PATCH"
+    ],
+    "/v1/location-shares/{shareId}/access-log": [
+      "GET"
+    ],
+    "/v1/location-shares/{shareId}/latest": [
+      "GET"
+    ],
+    "/v1/location-shares/{shareId}/stop": [
+      "POST"
+    ],
+    "/v1/location-shares/{shareId}/updates": [
+      "POST"
+    ],
+    "/v1/notification-preferences": [
+      "GET",
+      "PUT"
+    ],
+    "/v1/notifications": [
+      "GET"
+    ],
+    "/v1/notifications/read": [
+      "POST"
+    ],
+    "/v1/notifications/unread-count": [
+      "GET"
+    ],
+    "/v1/notifications/{notificationId}": [
+      "DELETE"
+    ],
+    "/v1/org/applications": [
+      "GET",
+      "POST"
+    ],
+    "/v1/org/applications/{applicationId}/link": [
+      "POST"
+    ],
+    "/v1/org/memberships": [
+      "GET"
+    ],
+    "/v1/org/{organizationId}/availability": [
+      "PUT"
+    ],
+    "/v1/org/{organizationId}/cases": [
+      "GET"
+    ],
+    "/v1/org/{organizationId}/cases/{caseId}": [
+      "GET"
+    ],
+    "/v1/org/{organizationId}/cases/{caseId}/actions/{action}": [
+      "POST"
+    ],
+    "/v1/org/{organizationId}/cases/{caseId}/updates": [
+      "POST"
+    ],
+    "/v1/org/{organizationId}/me/location": [
+      "POST"
+    ],
+    "/v1/org/{organizationId}/me/status": [
+      "PUT"
+    ],
+    "/v1/org/{organizationId}/members": [
+      "GET"
+    ],
+    "/v1/org/{organizationId}/profile": [
+      "GET",
+      "PATCH"
+    ],
+    "/v1/organization-requests": [
+      "GET",
+      "POST"
+    ],
+    "/v1/organization-requests/{requestId}": [
+      "GET"
+    ],
+    "/v1/organization-requests/{requestId}/cancel": [
+      "POST"
+    ],
+    "/v1/organizations/nearby": [
+      "GET"
+    ],
+    "/v1/organizations/{organizationId}": [
+      "GET"
+    ],
+    "/v1/peer-support/availability": [
+      "GET",
+      "PUT"
+    ],
+    "/v1/peer-support/blocks": [
+      "GET",
+      "POST"
+    ],
+    "/v1/peer-support/blocks/{userId}": [
+      "DELETE"
+    ],
+    "/v1/peer-support/matches": [
+      "GET"
+    ],
+    "/v1/peer-support/reports": [
+      "POST"
+    ],
+    "/v1/peer-support/requests": [
+      "GET",
+      "POST"
+    ],
+    "/v1/peer-support/requests/{requestId}/accept": [
+      "POST"
+    ],
+    "/v1/peer-support/requests/{requestId}/close": [
+      "POST"
+    ],
+    "/v1/peer-support/requests/{requestId}/decline": [
+      "POST"
+    ],
+    "/v1/privacy/consents": [
+      "GET",
+      "POST"
+    ],
+    "/v1/privacy/requests": [
+      "GET",
+      "POST"
+    ],
+    "/v1/privacy/requests/{requestId}/cancel": [
+      "POST"
+    ],
+    "/v1/privacy/requests/{requestId}/download": [
+      "POST"
+    ],
+    "/v1/profile": [
+      "GET",
+      "PATCH"
+    ],
+    "/v1/profile/avatar": [
+      "GET",
+      "POST"
+    ],
+    "/v1/profile/email/request-verification": [
+      "POST"
+    ],
+    "/v1/profile/email/verify": [
+      "POST"
+    ],
+    "/v1/profile/emergency-details": [
+      "GET",
+      "PUT",
+      "DELETE"
+    ],
+    "/v1/profile/entitlements": [
+      "GET"
+    ],
+    "/v1/public/app-release": [
+      "GET"
+    ],
+    "/v1/public/config": [
+      "GET"
+    ],
+    "/v1/public/contact": [
+      "POST"
+    ],
+    "/v1/public/emergency-directory": [
+      "GET"
+    ],
+    "/v1/public/emergency-directory/reports": [
+      "POST"
+    ],
+    "/v1/public/emergency-places": [
+      "GET"
+    ],
+    "/v1/public/emergency/{token}": [
+      "GET"
+    ],
+    "/v1/public/faq": [
+      "GET"
+    ],
+    "/v1/public/geocode": [
+      "GET"
+    ],
+    "/v1/public/maintenance": [
+      "GET"
+    ],
+    "/v1/public/organization-applications": [
+      "POST"
+    ],
+    "/v1/public/organization-applications/status": [
+      "POST"
+    ],
+    "/v1/public/organization-applications/{applicationId}/documents": [
+      "POST"
+    ],
+    "/v1/public/organization-categories": [
+      "GET"
+    ],
+    "/v1/public/pricing": [
+      "GET"
+    ],
+    "/v1/public/trusted-contact-invite/{token}": [
+      "GET",
+      "POST"
+    ],
+    "/v1/sos-preferences": [
+      "GET",
+      "PUT"
+    ],
+    "/v1/support/tickets": [
+      "GET",
+      "POST"
+    ],
+    "/v1/support/tickets/{ticketId}": [
+      "GET"
+    ],
+    "/v1/support/tickets/{ticketId}/messages": [
+      "POST"
+    ],
+    "/v1/trusted-contacts": [
+      "GET",
+      "POST"
+    ],
+    "/v1/trusted-contacts/incoming": [
+      "GET"
+    ],
+    "/v1/trusted-contacts/{contactId}": [
+      "PATCH",
+      "DELETE"
+    ],
+    "/v1/trusted-contacts/{contactId}/accept": [
+      "POST"
+    ],
+    "/v1/trusted-contacts/{contactId}/activate": [
+      "POST"
+    ],
+    "/v1/trusted-contacts/{contactId}/decline": [
+      "POST"
+    ],
+    "/v1/trusted-contacts/{contactId}/email-invitation": [
+      "POST"
+    ],
+    "/v1/trusted-contacts/{contactId}/leave": [
+      "POST"
+    ],
+    "/v1/trusted-contacts/{contactId}/voice-consent": [
+      "PATCH"
+    ],
+    "/v1/webhooks/email/{provider}": [
+      "POST"
+    ],
+    "/v1/webhooks/razorpay": [
+      "POST"
+    ],
+    "/v1/webhooks/sms/{provider}": [
+      "POST"
+    ],
+    "/v1/webhooks/voice/{provider}": [
+      "POST"
+    ]
+  },
+  "apiMdMismatch": {
+    "implementedButNotInApiMd": [],
+    "inApiMdButNotImplemented": []
+  }
+}
