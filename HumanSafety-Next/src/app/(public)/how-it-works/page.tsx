@@ -2,800 +2,415 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import {
-  ArrowDown,
   ArrowRight,
-  AlertTriangle,
-  BellRing,
-  Building2,
-  CheckCircle2,
-  Clock3,
-  Eye,
-  KeyRound,
-  LockKeyhole,
-  MapPin,
-  MessageCircle,
-  RefreshCw,
-  ShieldCheck,
   Smartphone,
-  UserRoundCheck,
+  ShieldCheck,
   Users,
-  Workflow,
+  MapPin,
+  Settings2,
+  Clock3,
+  Radio,
+  CheckCircle2,
+  AlertCircle,
+  Send,
+  Eye,
+  XCircle,
+  Building2,
+  LockKeyhole,
 } from "lucide-react";
-import type { LucideIcon } from "lucide-react";
+
+import {
+  Callout,
+  CtaBand,
+  Page,
+  Section,
+  linkClass,
+} from "@/components/public/ui";
 
 export const metadata: Metadata = {
   title: "How HumanSafety Works",
   description:
-    "Learn how HumanSafety works, from phone verification and trusted contacts to family permissions, consent-based location sharing, SOS events and organization support.",
+    "Understand how to set up HumanSafety, send an SOS, receive safety updates and manage your privacy.",
 };
 
-type Step = {
-  number: string;
-  icon: LucideIcon;
-  title: string;
-  description: string;
-  details: string[];
-};
-
-const steps: Step[] = [
+const setupSteps = [
   {
-    number: "01",
     icon: Smartphone,
-    title: "Create your account",
-    description:
-      "Start by registering with your mobile number. HumanSafety uses phone verification to help establish that you control the number associated with your account.",
-    details: [
-      "Enter your mobile number.",
-      "Receive and verify the OTP.",
-      "Complete the required account information.",
-      "Create a secure password for subsequent logins.",
-    ],
+    title: "Install the app",
+    text: "Download HumanSafety using the official download page.",
   },
   {
-    number: "02",
+    icon: ShieldCheck,
+    title: "Verify your account",
+    text: "Register with your phone number and password, then complete verification.",
+  },
+  {
     icon: Users,
-    title: "Build your trusted circle",
-    description:
-      "Add the people you want to include in your personal safety network. Trusted contacts can receive relevant updates when you choose to involve them.",
-    details: [
-      "Add or invite trusted contacts.",
-      "Manage invitations and their status.",
-      "Review who can receive which updates.",
-      "Remove a contact when access is no longer appropriate.",
-    ],
+    title: "Add trusted contacts",
+    text: "Choose the people who should receive your safety alerts.",
   },
   {
-    number: "03",
-    icon: LockKeyhole,
-    title: "Configure your privacy",
-    description:
-      "Review your account, privacy and emergency preferences before using safety features. Being connected to someone does not automatically grant access to your private information.",
-    details: [
-      "Review your personal and emergency information.",
-      "Choose applicable sharing permissions.",
-      "Review notification preferences.",
-      "Keep your account and recovery information secure.",
-    ],
+    icon: Settings2,
+    title: "Set your permissions",
+    text: "Configure location, family sharing and automatic alerts separately.",
   },
   {
-    number: "04",
-    icon: MapPin,
-    title: "Use location and check-ins",
-    description:
-      "Use location sharing for a defined purpose and duration. Set check-ins for activities such as a commute or journey and decide which trusted contacts may receive relevant updates.",
-    details: [
-      "Choose the intended location recipients.",
-      "Review the purpose and duration of sharing.",
-      "Create a check-in with an expected completion time.",
-      "Stop sharing or update your check-in when plans change.",
-    ],
-  },
-  {
-    number: "05",
-    icon: BellRing,
-    title: "Create and review safety events",
-    description:
-      "When you need to notify your trusted circle, create an emergency event, select the relevant category and review its actual notification status.",
-    details: [
-      "Select the emergency event category.",
-      "Confirm the event information.",
-      "Notify the selected recipients through configured channels.",
-      "Review status updates and recipient acknowledgments.",
-    ],
+    icon: CheckCircle2,
+    title: "Test your SOS",
+    text: "Practise the countdown and cancellation process before you need it.",
   },
 ];
 
-const dailyTools = [
-  {
-    icon: Users,
-    title: "Family connections",
-    description:
-      "Create or join a family group, manage invitations and understand the permissions associated with each membership.",
-    note: "Family membership does not automatically grant location access.",
-    href: "/features",
-    link: "Explore family features",
-  },
-  {
-    icon: MapPin,
-    title: "Location sharing",
-    description:
-      "Select the recipients, purpose and duration of a location-sharing session. Stop sharing when the purpose has ended.",
-    note: "Location accuracy and availability depend on device permissions and connectivity.",
-    href: "/safety-guide",
-    link: "Read the safety guide",
-  },
+const sosSteps = [
   {
     icon: Clock3,
-    title: "Safety check-ins",
-    description:
-      "Set an expected check-in time, complete it when appropriate and configure a follow-up process for an overdue check-in.",
-    note: "A missed check-in alone does not prove that an emergency has occurred.",
-    href: "/features",
-    link: "Explore check-ins",
+    number: "01",
+    title: "Countdown starts",
+    text: "Hold SOS or use a supported trigger. The countdown gives you time to cancel.",
   },
   {
-    icon: Building2,
-    title: "Support organizations",
-    description:
-      "Explore reviewed organization profiles, examine their listed services and submit a request where the organization supports it.",
-    note: "An organization listing does not guarantee availability or emergency response.",
-    href: "/organizations",
-    link: "Explore organizations",
+    icon: Send,
+    number: "02",
+    title: "Alert is sent",
+    text: "Confirm the alert or tap Send now. Offline alerts wait for connectivity.",
+  },
+  {
+    icon: Radio,
+    number: "03",
+    title: "Contacts are notified",
+    text: "Your selected contacts receive alerts through supported delivery channels.",
+  },
+  {
+    icon: MapPin,
+    number: "04",
+    title: "Location is shared",
+    text: "Selected contacts can access your private location link while SOS is active.",
+  },
+  {
+    icon: Eye,
+    number: "05",
+    title: "Responses appear",
+    text: "View responses from contacts and eligible organizations in the app.",
+  },
+  {
+    icon: CheckCircle2,
+    number: "06",
+    title: "SOS is resolved",
+    text: "End the SOS when appropriate. Its active location-sharing link stops working.",
   },
 ];
 
-const deliveryStages = [
+const statusItems = [
   {
-    label: "Queued",
-    description:
-      "The request has been recorded and is waiting for processing or delivery.",
-    color: "bg-amber-500",
+    icon: Clock3,
+    title: "Sending",
+    description: "The alert is being processed or waiting for connectivity.",
+    color: "text-blue-700 bg-blue-50 dark:text-blue-300 dark:bg-blue-950/50",
   },
   {
-    label: "Sent",
-    description:
-      "The communication provider has accepted the request for sending.",
-    color: "bg-blue-500",
+    icon: Send,
+    title: "Sent",
+    description: "The alert reached our servers and was handed to the delivery service.",
+    color: "text-indigo-700 bg-indigo-50 dark:text-indigo-300 dark:bg-indigo-950/50",
   },
   {
-    label: "Delivered",
-    description:
-      "The delivery provider has reported successful delivery, where supported.",
-    color: "bg-teal-600",
+    icon: CheckCircle2,
+    title: "Delivered or seen",
+    description: "A contact's app confirmed receipt or opened the alert.",
+    color: "text-emerald-700 bg-emerald-50 dark:text-emerald-300 dark:bg-emerald-950/40",
   },
   {
-    label: "Acknowledged",
-    description:
-      "The recipient has explicitly confirmed the notification through a supported action.",
-    color: "bg-emerald-600",
+    icon: AlertCircle,
+    title: "Failed or waiting",
+    description: "Delivery has not succeeded. The app displays the current status.",
+    color: "text-amber-700 bg-amber-50 dark:text-amber-300 dark:bg-amber-950/40",
   },
 ];
 
-export default function HowItWorksPage() {
+function ProcessStep({
+  icon: Icon,
+  number,
+  title,
+  text,
+}: {
+  icon: React.ElementType;
+  number: string;
+  title: string;
+  text: string;
+}) {
   return (
-    <main className="overflow-x-clip bg-white text-slate-900 dark:bg-slate-950 dark:text-slate-100">
-
-      {/* HERO */}
-      <section className="relative isolate overflow-hidden border-b border-slate-200/80 bg-[#f6faf8] dark:border-slate-800 dark:bg-slate-950">
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_75%_45%,rgba(20,184,166,0.13),transparent_48%)] dark:bg-[radial-gradient(ellipse_at_75%_45%,rgba(20,184,166,0.12),transparent_48%)]"
-        />
-
-        <div className="relative mx-auto grid max-w-7xl items-center gap-8 px-5 py-12 sm:px-8 sm:py-16 lg:grid-cols-[1.05fr_0.95fr] lg:gap-12 lg:py-10">
-          <div className="max-w-xl">
-            <div className="inline-flex items-center gap-2 rounded-full border border-teal-200 bg-white/90 px-3 py-1.5 text-xs font-semibold text-teal-800 dark:border-teal-900 dark:bg-slate-900 dark:text-teal-300">
-              <Workflow className="h-3.5 w-3.5" />
-              A SIMPLE, CLEAR PROCESS
-            </div>
-
-            <h1 className="mt-5 text-4xl font-bold leading-[1.1] tracking-tight text-slate-950 dark:text-white sm:text-5xl lg:text-[3.5rem]">
-              Understand your safety network.
-              <span className="block text-teal-700 dark:text-teal-400">
-                Stay in control.
-              </span>
-            </h1>
-
-            <p className="mt-5 max-w-lg text-sm leading-7 text-slate-600 dark:text-slate-300 sm:text-base">
-              From verifying your phone number to managing trusted contacts,
-              sharing your location with consent and reviewing emergency
-              updates, HumanSafety keeps the important steps understandable.
-            </p>
-
-            <div className="mt-7 flex flex-wrap gap-3">
-              <a
-                href="#getting-started"
-                className="inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-teal-700 px-5 text-sm font-semibold text-white transition hover:bg-teal-800 dark:bg-teal-600 dark:hover:bg-teal-500"
-              >
-                Explore the process
-                <ArrowDown className="h-4 w-4" />
-              </a>
-
-              <Link
-                href="/features"
-                className="inline-flex h-11 items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white/90 px-5 text-sm font-semibold text-slate-700 transition hover:border-teal-500 hover:text-teal-800 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:border-teal-600"
-              >
-                View features
-                <ArrowRight className="h-4 w-4" />
-              </Link>
-            </div>
-
-            <div className="mt-7 flex flex-wrap gap-x-5 gap-y-2 border-t border-slate-200 pt-5 text-xs font-medium text-slate-600 dark:border-slate-800 dark:text-slate-400">
-              <span className="inline-flex items-center gap-1.5">
-                <CheckCircle2 className="h-4 w-4 text-teal-700 dark:text-teal-400" />
-                Explicit consent
-              </span>
-              <span className="inline-flex items-center gap-1.5">
-                <CheckCircle2 className="h-4 w-4 text-teal-700 dark:text-teal-400" />
-                Clear permissions
-              </span>
-              <span className="inline-flex items-center gap-1.5">
-                <CheckCircle2 className="h-4 w-4 text-teal-700 dark:text-teal-400" />
-                Transparent status
-              </span>
-            </div>
-          </div>
-
-          {/* Workflow visual */}
-          <div className="relative mx-auto w-full max-w-lg">
-            <div className="absolute inset-10 rounded-full bg-teal-300/20 blur-3xl dark:bg-teal-500/10" />
-
-            <div className="relative rounded-3xl border border-slate-200 bg-white/90 p-5 shadow-xl shadow-slate-900/5 backdrop-blur dark:border-slate-800 dark:bg-slate-900/90 sm:p-7">
-              <div className="flex items-center justify-between border-b border-slate-100 pb-4 dark:border-slate-800">
-                <div>
-                  <p className="text-xs font-bold uppercase tracking-wider text-teal-700 dark:text-teal-400">
-                    HumanSafety workflow
-                  </p>
-                  <h2 className="mt-1 text-base font-bold text-slate-950 dark:text-white">
-                    From setup to safety updates
-                  </h2>
-                </div>
-                <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-teal-50 text-teal-800 dark:bg-teal-950 dark:text-teal-300">
-                  <ShieldCheck className="h-5 w-5" />
-                </div>
-              </div>
-
-              <div className="relative mt-6 space-y-4">
-                <div className="absolute bottom-7 left-[19px] top-7 w-px bg-gradient-to-b from-teal-300 via-teal-500 to-emerald-300 dark:from-teal-800 dark:via-teal-600 dark:to-emerald-800" />
-
-                {[
-                  {
-                    icon: Smartphone,
-                    title: "Account verification",
-                    sub: "Phone number and secure access",
-                  },
-                  {
-                    icon: Users,
-                    title: "Trusted connections",
-                    sub: "Family and selected contacts",
-                  },
-                  {
-                    icon: LockKeyhole,
-                    title: "Consent and preferences",
-                    sub: "Control what you share",
-                  },
-                  {
-                    icon: MapPin,
-                    title: "Safety activities",
-                    sub: "Location and check-ins",
-                  },
-                  {
-                    icon: BellRing,
-                    title: "Events and updates",
-                    sub: "Actual delivery status",
-                  },
-                ].map((item, index) => {
-                  const Icon = item.icon;
-
-                  return (
-                    <div
-                      key={item.title}
-                      className="how-it-works-step relative flex items-center gap-4 rounded-xl border border-slate-100 bg-white p-3 transition hover:-translate-y-0.5 hover:border-teal-200 hover:shadow-md motion-reduce:transform-none motion-reduce:transition-none dark:border-slate-800 dark:bg-slate-950 dark:hover:border-teal-800"
-                      style={{ animationDelay: `${index * 120}ms` }}
-                    >
-                      <span className="relative z-10 flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-teal-100 bg-teal-50 text-teal-800 dark:border-teal-900 dark:bg-teal-950 dark:text-teal-300">
-                        <Icon className="h-5 w-5" />
-                      </span>
-
-                      <div className="min-w-0 flex-1">
-                        <h3 className="text-sm font-semibold text-slate-950 dark:text-white">
-                          {item.title}
-                        </h3>
-                        <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
-                          {item.sub}
-                        </p>
-                      </div>
-
-                      <span className="font-mono text-xs font-bold text-slate-300 dark:text-slate-600">
-                        0{index + 1}
-                      </span>
-                    </div>
-                  );
-                })}
-              </div>
-
-              <div className="mt-6 flex items-center gap-3 rounded-xl bg-teal-50/80 p-3 dark:bg-teal-950/40">
-                <ShieldCheck className="h-5 w-5 shrink-0 text-teal-700 dark:text-teal-400" />
-                <p className="text-xs leading-5 text-teal-900 dark:text-teal-200">
-                  You decide what to share, with whom and for how long.
-                </p>
-              </div>
-            </div>
-
-          </div>
+    <article className="relative rounded-xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900/60">
+      <div className="flex items-center justify-between">
+        <span className="text-xs font-bold tracking-widest text-blue-700 dark:text-blue-400">
+          {number}
+        </span>
+        <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-blue-50 text-blue-700 dark:bg-blue-950/50 dark:text-blue-300">
+          <Icon size={19} strokeWidth={1.8} />
         </div>
-      </section>
+      </div>
 
-      {/* GETTING STARTED */}
-      <section
-        id="getting-started"
-        className="mx-auto max-w-7xl scroll-mt-24 px-5 py-14 sm:px-8 sm:py-16"
-      >
-        <div className="max-w-2xl">
-          <p className="text-xs font-bold uppercase tracking-[0.14em] text-teal-700 dark:text-teal-400">
-            Getting started
-          </p>
+      <h3 className="mt-5 text-base font-semibold text-slate-950 dark:text-white">
+        {title}
+      </h3>
 
-          <h2 className="mt-3 text-2xl font-bold tracking-tight text-slate-950 dark:text-white sm:text-3xl">
-            Five steps to get started with HumanSafety
-          </h2>
-
-          <p className="mt-3 text-sm leading-7 text-slate-600 dark:text-slate-400 sm:text-base">
-            Follow the process below to set up your account, organize
-            your safety network and understand how the available
-            features work together.
-          </p>
-        </div>
-
-        <div className="mt-9 grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-          {steps.map(({ number, icon: Icon, title, description, details }) => (
-            <article
-              key={number}
-              className="group flex flex-col rounded-2xl border border-slate-200 bg-white p-5 transition duration-200 hover:-translate-y-1 hover:border-teal-300 hover:shadow-lg dark:border-slate-800 dark:bg-slate-900/70 dark:hover:border-teal-700 sm:p-6"
-            >
-              <div className="flex items-center justify-between">
-                <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-teal-50 text-teal-800 transition group-hover:bg-teal-700 group-hover:text-white dark:bg-teal-950 dark:text-teal-300 dark:group-hover:bg-teal-600 dark:group-hover:text-white">
-                  <Icon className="h-5 w-5" />
-                </div>
-                <span className="font-mono text-xs font-bold tracking-wider text-slate-400 dark:text-slate-500">
-                  STEP {number}
-                </span>
-              </div>
-
-              <h3 className="mt-5 text-base font-bold text-slate-950 dark:text-white">
-                {title}
-              </h3>
-
-              <p className="mt-2 text-sm leading-6 text-slate-600 dark:text-slate-400">
-                {description}
-              </p>
-
-              <ul className="mt-5 space-y-2.5 border-t border-slate-100 pt-4 dark:border-slate-800">
-                {details.map((detail) => (
-                  <li
-                    key={detail}
-                    className="flex items-start gap-2.5"
-                  >
-                    <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-teal-700 dark:text-teal-400" />
-                    <span className="text-xs leading-5 text-slate-600 dark:text-slate-400">
-                      {detail}
-                    </span>
-                  </li>
-                ))}
-              </ul>
-            </article>
-          ))}
-        </div>
-      </section>
-
-      {/* EVERYDAY TOOLS */}
-      <section className="border-y border-slate-200/80 bg-slate-50 dark:border-slate-800 dark:bg-slate-900/40">
-        <div className="mx-auto max-w-7xl px-5 py-14 sm:px-8 sm:py-16">
-          <div className="max-w-2xl">
-            <p className="text-xs font-bold uppercase tracking-[0.14em] text-teal-700 dark:text-teal-400">
-              Everyday safety tools
-            </p>
-            <h2 className="mt-3 text-2xl font-bold tracking-tight text-slate-950 dark:text-white sm:text-3xl">
-              What can you do with HumanSafety?
-            </h2>
-            <p className="mt-3 text-sm leading-7 text-slate-600 dark:text-slate-400">
-              Use individual capabilities when they are relevant.
-              You do not need to enable every type of sharing or
-              notification to use the platform.
-            </p>
-          </div>
-
-          <div className="mt-9 grid gap-4 sm:grid-cols-2">
-            {dailyTools.map(({ icon: Icon, title, description, note, href, link }) => (
-              <article
-                key={title}
-                className="rounded-xl border border-slate-200 bg-white p-5 transition hover:border-teal-300 hover:shadow-md dark:border-slate-800 dark:bg-slate-950 sm:p-6"
-              >
-                <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-teal-50 text-teal-800 dark:bg-teal-950 dark:text-teal-300">
-                  <Icon className="h-5 w-5" />
-                </div>
-
-                <h3 className="mt-4 text-base font-bold text-slate-950 dark:text-white">
-                  {title}
-                </h3>
-
-                <p className="mt-2 text-sm leading-6 text-slate-600 dark:text-slate-400">
-                  {description}
-                </p>
-
-                <div className="mt-4 rounded-lg bg-slate-50 p-3 dark:bg-slate-900">
-                  <p className="text-xs leading-5 text-slate-600 dark:text-slate-400">
-                    <strong className="text-slate-800 dark:text-slate-200">
-                      Important:{" "}
-                    </strong>
-                    {note}
-                  </p>
-                </div>
-
-                <Link
-                  href={href}
-                  className="mt-4 inline-flex items-center gap-1.5 text-sm font-semibold text-teal-700 transition hover:text-teal-900 dark:text-teal-400 dark:hover:text-teal-300"
-                >
-                  {link}
-                  <ArrowRight className="h-4 w-4" />
-                </Link>
-              </article>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* SOS WORKFLOW */}
-      <section className="mx-auto max-w-7xl px-5 py-14 sm:px-8 sm:py-16">
-        <div className="grid items-start gap-9 lg:grid-cols-[0.85fr_1.15fr] lg:gap-16">
-          <div>
-            <p className="text-xs font-bold uppercase tracking-[0.14em] text-teal-700 dark:text-teal-400">
-              Emergency event workflow
-            </p>
-
-            <h2 className="mt-3 text-2xl font-bold tracking-tight text-slate-950 dark:text-white sm:text-3xl">
-              Understand what happens when you create an SOS event.
-            </h2>
-
-            <p className="mt-4 text-sm leading-7 text-slate-600 dark:text-slate-400">
-              An SOS event is a user-initiated safety notification.
-              The system records the event and processes notifications
-              through the channels that have actually been configured.
-            </p>
-
-            <div className="mt-6 rounded-xl border border-amber-200 bg-amber-50/70 p-4 dark:border-amber-900 dark:bg-amber-950/30">
-              <div className="flex items-center gap-2">
-                <AlertTriangle className="h-4 w-4 text-amber-700 dark:text-amber-400" />
-                <h3 className="text-sm font-bold text-amber-950 dark:text-amber-200">
-                  Do not wait for app notifications
-                </h3>
-              </div>
-              <p className="mt-2 text-xs leading-6 text-amber-900 dark:text-amber-200/80">
-                HumanSafety does not automatically establish contact
-                with police, ambulance or emergency dispatch services.
-                For immediate help, contact the appropriate local
-                emergency service directly.
-              </p>
-            </div>
-          </div>
-
-          <div className="relative space-y-3">
-            {[
-              {
-                number: "01",
-                title: "Create the emergency event",
-                description:
-                  "Select an appropriate category, provide relevant information and review the event before submitting.",
-                icon: ShieldCheck,
-              },
-              {
-                number: "02",
-                title: "Select trusted recipients",
-                description:
-                  "The event is processed for the permitted recipients and configured communication channels.",
-                icon: Users,
-              },
-              {
-                number: "03",
-                title: "Review delivery progress",
-                description:
-                  "Check whether the notification is queued, sent, delivered or explicitly acknowledged.",
-                icon: BellRing,
-              },
-              {
-                number: "04",
-                title: "Update or close the event",
-                description:
-                  "Review available updates and close or resolve the event according to its actual status.",
-                icon: CheckCircle2,
-              },
-            ].map(({ number, title, description, icon: Icon }) => (
-              <article
-                key={number}
-                className="flex gap-4 rounded-xl border border-slate-200 bg-white p-4 transition hover:border-teal-300 hover:shadow-sm dark:border-slate-800 dark:bg-slate-900/70 sm:p-5"
-              >
-                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-teal-50 text-teal-800 dark:bg-teal-950 dark:text-teal-300">
-                  <Icon className="h-5 w-5" />
-                </div>
-
-                <div className="min-w-0 flex-1">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <span className="font-mono text-[11px] font-bold text-teal-700 dark:text-teal-400">
-                      {number}
-                    </span>
-                    <h3 className="text-sm font-bold text-slate-950 dark:text-white">
-                      {title}
-                    </h3>
-                  </div>
-                  <p className="mt-1.5 text-xs leading-6 text-slate-600 dark:text-slate-400 sm:text-sm">
-                    {description}
-                  </p>
-                </div>
-              </article>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* NOTIFICATION STATUS */}
-      <section className="border-y border-slate-200/80 bg-[#f6faf8] dark:border-slate-800 dark:bg-slate-900/50">
-        <div className="mx-auto max-w-7xl px-5 py-14 sm:px-8 sm:py-16">
-          <div className="grid gap-8 lg:grid-cols-[0.8fr_1.2fr] lg:items-start">
-            <div>
-              <p className="text-xs font-bold uppercase tracking-[0.14em] text-teal-700 dark:text-teal-400">
-                Transparent notifications
-              </p>
-              <h2 className="mt-3 text-2xl font-bold tracking-tight text-slate-950 dark:text-white sm:text-3xl">
-                Four different states. Four different meanings.
-              </h2>
-              <p className="mt-3 text-sm leading-7 text-slate-600 dark:text-slate-400">
-                A request being created is not the same as a message
-                being delivered. Understanding these stages helps
-                prevent false assumptions during important situations.
-              </p>
-            </div>
-
-            <div className="grid gap-3 sm:grid-cols-2">
-              {deliveryStages.map((stage, index) => (
-                <article
-                  key={stage.label}
-                  className="rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-950"
-                >
-                  <div className="flex items-center gap-2">
-                    <span className={`h-2.5 w-2.5 rounded-full ${stage.color}`} />
-                    <h3 className="text-sm font-bold text-slate-950 dark:text-white">
-                      {stage.label}
-                    </h3>
-                    <span className="ml-auto font-mono text-[11px] text-slate-400">
-                      0{index + 1}
-                    </span>
-                  </div>
-
-                  <p className="mt-2 text-xs leading-6 text-slate-600 dark:text-slate-400 sm:text-sm">
-                    {stage.description}
-                  </p>
-                </article>
-              ))}
-            </div>
-          </div>
-
-          <div className="mt-6 flex gap-3 rounded-xl border border-teal-200 bg-white p-4 dark:border-teal-900 dark:bg-slate-950">
-            <Eye className="mt-0.5 h-5 w-5 shrink-0 text-teal-700 dark:text-teal-400" />
-            <p className="text-xs leading-6 text-slate-600 dark:text-slate-400 sm:text-sm">
-              Delivery and acknowledgment are shown only when the
-              relevant communication provider or recipient supplies
-              the corresponding confirmation. A delivered message
-              does not prove that assistance has been provided.
-            </p>
-          </div>
-        </div>
-      </section>
-
-      {/* ORGANIZATION PROCESS */}
-      <section className="mx-auto max-w-7xl px-5 py-14 sm:px-8 sm:py-16">
-        <div className="grid items-center gap-9 lg:grid-cols-[1fr_1fr] lg:gap-14">
-          <div>
-            <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-teal-50 text-teal-800 dark:bg-teal-950 dark:text-teal-300">
-              <Building2 className="h-5 w-5" />
-            </div>
-
-            <p className="mt-5 text-xs font-bold uppercase tracking-[0.14em] text-teal-700 dark:text-teal-400">
-              Community support
-            </p>
-
-            <h2 className="mt-3 text-2xl font-bold tracking-tight text-slate-950 dark:text-white sm:text-3xl">
-              Connect with reviewed support organizations.
-            </h2>
-
-            <p className="mt-4 text-sm leading-7 text-slate-600 dark:text-slate-400">
-              HumanSafety includes an organization network for relevant
-              service providers. People can explore organization details,
-              understand listed services and submit a request when the
-              service is available.
-            </p>
-
-            <Link
-              href="/organizations"
-              className="mt-6 inline-flex h-10 items-center gap-2 rounded-lg bg-teal-700 px-4 text-sm font-semibold text-white transition hover:bg-teal-800 dark:bg-teal-600 dark:hover:bg-teal-500"
-            >
-              Explore organizations
-              <ArrowRight className="h-4 w-4" />
-            </Link>
-          </div>
-
-          <div className="rounded-2xl border border-slate-200 bg-slate-50 p-5 dark:border-slate-800 dark:bg-slate-900 sm:p-6">
-            <h3 className="text-sm font-bold text-slate-950 dark:text-white">
-              Organization request journey
-            </h3>
-
-            <div className="mt-5 space-y-3">
-              {[
-                {
-                  icon: Eye,
-                  title: "Explore the organization",
-                  text: "Review its profile, service scope and available information.",
-                },
-                {
-                  icon: ClipboardListIcon,
-                  title: "Submit a service request",
-                  text: "Provide only the information required for the request.",
-                },
-                {
-                  icon: UserRoundCheck,
-                  title: "Organization reviews",
-                  text: "The organization may accept, decline or request further information.",
-                },
-                {
-                  icon: RefreshCw,
-                  title: "Follow request status",
-                  text: "Review available status updates and request history.",
-                },
-              ].map(({ icon: Icon, title, text }, index) => (
-                <div
-                  key={title}
-                  className="flex gap-3 rounded-xl border border-slate-200 bg-white p-3 dark:border-slate-800 dark:bg-slate-950"
-                >
-                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-teal-50 text-teal-800 dark:bg-teal-950 dark:text-teal-300">
-                    <Icon className="h-4 w-4" />
-                  </span>
-                  <div>
-                    <div className="flex flex-wrap items-center gap-2">
-                      <span className="font-mono text-[10px] font-bold text-teal-700 dark:text-teal-400">
-                        0{index + 1}
-                      </span>
-                      <h4 className="text-xs font-bold text-slate-950 dark:text-white">
-                        {title}
-                      </h4>
-                    </div>
-                    <p className="mt-1 text-xs leading-5 text-slate-600 dark:text-slate-400">
-                      {text}
-                    </p>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* SECURITY AND ACCOUNT SUPPORT */}
-      <section className="border-y border-slate-200/80 bg-slate-50 dark:border-slate-800 dark:bg-slate-900/40">
-        <div className="mx-auto max-w-7xl px-5 py-12 sm:px-8 sm:py-14">
-          <div className="max-w-2xl">
-            <p className="text-xs font-bold uppercase tracking-[0.14em] text-teal-700 dark:text-teal-400">
-              Account and privacy
-            </p>
-            <h2 className="mt-3 text-2xl font-bold tracking-tight text-slate-950 dark:text-white">
-              Your information remains under your control.
-            </h2>
-            <p className="mt-3 text-sm leading-7 text-slate-600 dark:text-slate-400">
-              Review your permissions and account settings regularly.
-              Security and privacy controls are an essential part
-              of using any safety platform.
-            </p>
-          </div>
-
-          <div className="mt-7 grid gap-4 md:grid-cols-3">
-            <article className="rounded-xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-950">
-              <KeyRound className="h-5 w-5 text-teal-700 dark:text-teal-400" />
-              <h3 className="mt-3 text-sm font-bold text-slate-950 dark:text-white">
-                Secure account access
-              </h3>
-              <p className="mt-2 text-xs leading-6 text-slate-600 dark:text-slate-400">
-                Use a strong password, protect your verification codes
-                and use account recovery only through trusted channels.
-              </p>
-            </article>
-
-            <article className="rounded-xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-950">
-              <LockKeyhole className="h-5 w-5 text-teal-700 dark:text-teal-400" />
-              <h3 className="mt-3 text-sm font-bold text-slate-950 dark:text-white">
-                Manage access permissions
-              </h3>
-              <p className="mt-2 text-xs leading-6 text-slate-600 dark:text-slate-400">
-                Review trusted contacts, family membership and location
-                sharing permissions independently.
-              </p>
-            </article>
-
-            <article className="rounded-xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-950">
-              <MessageCircle className="h-5 w-5 text-teal-700 dark:text-teal-400" />
-              <h3 className="mt-3 text-sm font-bold text-slate-950 dark:text-white">
-                Get help when needed
-              </h3>
-              <p className="mt-2 text-xs leading-6 text-slate-600 dark:text-slate-400">
-                Use the support channel for account questions, platform
-                issues and general enquiries.
-              </p>
-            </article>
-          </div>
-        </div>
-      </section>
-
-      {/* EMERGENCY DISCLAIMER */}
-      <section className="mx-auto max-w-7xl px-5 py-12 sm:px-8 sm:py-14">
-        <div className="flex gap-3 rounded-xl border border-amber-200 bg-amber-50/70 p-5 dark:border-amber-900/60 dark:bg-amber-950/30 sm:p-6">
-          <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-amber-700 dark:text-amber-400" />
-          <div>
-            <h2 className="text-sm font-bold text-slate-950 dark:text-amber-100">
-              Important emergency information
-            </h2>
-            <p className="mt-2 text-xs leading-6 text-slate-700 dark:text-amber-200/80 sm:text-sm">
-              HumanSafety is not an emergency dispatch service. An SOS
-              event does not confirm that police, ambulance or another
-              emergency service has been contacted. If immediate help
-              is required, contact the appropriate local emergency
-              service directly.
-            </p>
-            <Link
-              href="/emergency-disclaimer"
-              className="mt-3 inline-flex items-center gap-1.5 text-xs font-semibold text-teal-800 transition hover:text-teal-950 dark:text-teal-400 dark:hover:text-teal-300 sm:text-sm"
-            >
-              Read the complete emergency disclaimer
-              <ArrowRight className="h-3.5 w-3.5" />
-            </Link>
-          </div>
-        </div>
-      </section>
-
-      {/* FINAL CTA */}
-      <section className="border-t border-slate-800 bg-slate-950 dark:bg-slate-900">
-        <div className="mx-auto flex max-w-7xl flex-col gap-5 px-5 py-12 sm:px-8 sm:py-14 md:flex-row md:items-center md:justify-between">
-          <div className="max-w-xl">
-            <p className="text-xs font-bold uppercase tracking-wider text-teal-300">
-              Take the next step
-            </p>
-            <h2 className="mt-2 text-xl font-bold tracking-tight text-white sm:text-2xl">
-              Explore what HumanSafety can do.
-            </h2>
-            <p className="mt-2 text-sm leading-6 text-slate-300">
-              Learn more about the platform, its safety capabilities
-              and the principles behind its design.
-            </p>
-          </div>
-
-          <div className="flex flex-wrap gap-3">
-            <Link
-              href="/features"
-              className="inline-flex h-10 items-center justify-center gap-2 rounded-lg border border-slate-600 px-4 text-sm font-semibold text-white transition hover:bg-slate-800"
-            >
-              Explore features
-            </Link>
-
-            <Link
-              href="/contact"
-              className="inline-flex h-10 items-center justify-center gap-2 rounded-lg bg-white px-4 text-sm font-semibold text-slate-950 transition hover:bg-teal-50"
-            >
-              Contact us
-              <ArrowRight className="h-4 w-4" />
-            </Link>
-          </div>
-        </div>
-      </section>
-    </main>
+      <p className="mt-2 text-sm leading-6 text-slate-600 dark:text-slate-300">
+        {text}
+      </p>
+    </article>
   );
 }
 
-function ClipboardListIcon({ className }: { className?: string }) {
-  return <Workflow className={className} />;
+export default function HowItWorksPage() {
+  return (
+    <Page
+      eyebrow="How HumanSafety works"
+      title="A clearer way to stay connected when it matters."
+      description="Set up your trusted circle, understand the SOS process and stay informed about every safety update."
+      actions={{
+        primary: {
+          label: "Download the app",
+          href: "/download",
+        },
+        secondary: {
+          label: "Explore features",
+          href: "/features",
+        },
+      }}
+    >
+      {/* Setup process */}
+      <Section
+        id="setup"
+        title="Get started in five steps"
+        intro="A simple setup process helps prepare your safety circle."
+      >
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+          {setupSteps.map((step, index) => (
+            <article
+              key={step.title}
+              className="relative rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900/60"
+            >
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-bold text-blue-700 dark:text-blue-400">
+                  STEP 0{index + 1}
+                </span>
+                <step.icon
+                  size={20}
+                  className="text-blue-700 dark:text-blue-300"
+                  strokeWidth={1.8}
+                />
+              </div>
+
+              <h3 className="mt-5 text-sm font-semibold text-slate-950 dark:text-white">
+                {step.title}
+              </h3>
+
+              <p className="mt-2 text-xs leading-6 text-slate-600 dark:text-slate-300">
+                {step.text}
+              </p>
+            </article>
+          ))}
+        </div>
+      </Section>
+
+      {/* SOS workflow */}
+      <Section
+        id="sos"
+        title="What happens when you send SOS"
+        intro="Follow the alert from its initial countdown to the final status."
+        subtle
+      >
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          {sosSteps.map((step) => (
+            <ProcessStep key={step.number} {...step} />
+          ))}
+        </div>
+
+        <div className="mt-6 rounded-xl border border-blue-200 bg-blue-50/70 p-5 dark:border-blue-900/60 dark:bg-blue-950/30">
+          <div className="flex items-start gap-3">
+            <ShieldCheck className="mt-0.5 shrink-0 text-blue-700 dark:text-blue-300" size={21} />
+            <div>
+              <h3 className="text-sm font-semibold text-slate-950 dark:text-white">
+                Your SOS, your control
+              </h3>
+              <p className="mt-1 text-sm leading-6 text-slate-700 dark:text-slate-300">
+                Every supported SOS trigger starts with a countdown. You can
+                cancel an accidental trigger before the alert is sent.
+              </p>
+            </div>
+          </div>
+        </div>
+      </Section>
+
+      {/* Status explanation */}
+      <Section
+        id="statuses"
+        title="Understand your alert status"
+        intro="Each status describes a specific delivery stage. Sent does not mean someone has received or responded to your alert."
+      >
+        <div className="grid gap-3 sm:grid-cols-2">
+          {statusItems.map((item) => (
+            <article
+              key={item.title}
+              className="flex gap-4 rounded-xl border border-slate-200 p-4 dark:border-slate-800"
+            >
+              <div className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-lg ${item.color}`}>
+                <item.icon size={19} />
+              </div>
+
+              <div>
+                <h3 className="text-sm font-semibold text-slate-950 dark:text-white">
+                  {item.title}
+                </h3>
+                <p className="mt-1 text-sm leading-6 text-slate-600 dark:text-slate-300">
+                  {item.description}
+                </p>
+              </div>
+            </article>
+          ))}
+        </div>
+
+        <div className="mt-5">
+          <Callout title="Important emergency reminder" tone="emergency">
+            <p>
+              HumanSafety does not confirm that emergency help is on the way.
+              Do not wait for an app notification or response. In danger,
+              call 112 first.
+            </p>
+          </Callout>
+        </div>
+      </Section>
+
+      {/* Permissions */}
+      <Section
+        id="permissions"
+        title="Location and family permissions"
+        intro="Your connections do not automatically get access to your location."
+        subtle
+      >
+        <div className="grid gap-4 md:grid-cols-2">
+          <div className="rounded-xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900/60">
+            <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-blue-50 text-blue-700 dark:bg-blue-950/50 dark:text-blue-300">
+              <Users size={20} />
+            </div>
+
+            <h3 className="mt-4 font-semibold text-slate-950 dark:text-white">
+              Family sharing
+            </h3>
+
+            <p className="mt-2 text-sm leading-7 text-slate-600 dark:text-slate-300">
+              Family membership does not grant location access. Location
+              sharing, SOS alerts and check-in alerts require separate
+              permissions.
+            </p>
+          </div>
+
+          <div className="rounded-xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900/60">
+            <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-blue-50 text-blue-700 dark:bg-blue-950/50 dark:text-blue-300">
+              <MapPin size={20} />
+            </div>
+
+            <h3 className="mt-4 font-semibold text-slate-950 dark:text-white">
+              Location sharing
+            </h3>
+
+            <p className="mt-2 text-sm leading-7 text-slate-600 dark:text-slate-300">
+              Choose the recipients and purpose of location sharing. Sharing
+              has a time limit and can be stopped through the app.
+            </p>
+          </div>
+        </div>
+      </Section>
+
+      {/* Organization workflow */}
+      <Section
+        id="organizations"
+        title="How organization requests work"
+      >
+        <div className="grid gap-4 md:grid-cols-[1fr_auto_1fr_auto_1fr] md:items-center">
+          <ProcessStep
+            number="01"
+            icon={Building2}
+            title="Choose permissions"
+            text="Allow the organization categories and radius you want to use."
+          />
+
+          <div className="hidden justify-center text-blue-600 dark:text-blue-400 md:flex">
+            <ArrowRight size={22} />
+          </div>
+
+          <ProcessStep
+            number="02"
+            icon={Radio}
+            title="Request is shared"
+            text="Eligible organizations receive the request and selected information."
+          />
+
+          <div className="hidden justify-center text-blue-600 dark:text-blue-400 md:flex">
+            <ArrowRight size={22} />
+          </div>
+
+          <ProcessStep
+            number="03"
+            icon={Eye}
+            title="View the response"
+            text="An organization may accept, decline or never respond."
+          />
+        </div>
+
+        <p className="mt-5 text-sm leading-7 text-slate-600 dark:text-slate-300">
+          Organizations are reviewed by staff before being listed as verified.
+          They are not emergency dispatch services.{" "}
+          <Link href="/organizations" className={linkClass}>
+            Learn about organizations
+          </Link>.
+        </p>
+      </Section>
+
+      {/* Privacy */}
+      <Section
+        id="privacy"
+        title="Your information stays under your control"
+        subtle
+      >
+        <div className="flex flex-col gap-4 rounded-xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900/60 sm:flex-row sm:items-center">
+          <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-blue-700 dark:bg-blue-950/50 dark:text-blue-300">
+            <LockKeyhole size={22} />
+          </div>
+
+          <div className="flex-1">
+            <h3 className="font-semibold text-slate-950 dark:text-white">
+              Manage your personal information
+            </h3>
+            <p className="mt-1 text-sm leading-6 text-slate-600 dark:text-slate-300">
+              Review how your information is handled, export available data
+              and request account deletion.
+            </p>
+          </div>
+
+          <div className="flex flex-wrap gap-4 text-sm">
+            <Link href="/privacy-policy" className={linkClass}>
+              Privacy policy
+            </Link>
+            <Link href="/delete-account" className={linkClass}>
+              Delete account
+            </Link>
+          </div>
+        </div>
+      </Section>
+
+      {/* CTA */}
+      <CtaBand
+        title="Your safety circle starts here."
+        text="Set up your trusted contacts, review your permissions and practise the SOS countdown."
+        primary={{
+          label: "Download HumanSafety",
+          href: "/download",
+        }}
+        secondary={{
+          label: "Read safety guide",
+          href: "/safety-guide",
+        }}
+      />
+    </Page>
+  );
 }

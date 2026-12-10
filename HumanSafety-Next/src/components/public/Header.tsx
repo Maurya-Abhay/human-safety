@@ -1,3 +1,4 @@
+
 "use client";
 
 import Image from "next/image";
@@ -15,6 +16,7 @@ import {
   Moon,
   Sun,
   X,
+  ShieldCheck,
 } from "lucide-react";
 
 const navLinks = [
@@ -41,17 +43,8 @@ const allLinks = [
 
 export function Header() {
   const pathname = usePathname();
-  const [open, setOpen] = useState(false);
   const theme = usePublicTheme();
-
-  useEffect(() => {
-    document.documentElement.dataset.publicTheme = theme;
-    document.documentElement.classList.toggle("dark", theme === "dark");
-  }, [theme]);
-
-  function toggleTheme() {
-    setPublicTheme(theme === "dark" ? "light" : "dark");
-  }
+  const [open, setOpen] = useState(false);
 
   const isActive = (href: string) =>
     pathname === href || pathname.startsWith(`${href}/`);
@@ -59,60 +52,86 @@ export function Header() {
   const resourcesActive = resourceLinks.some(({ href }) => isActive(href));
 
   useEffect(() => {
+    document.documentElement.dataset.publicTheme = theme;
+    document.documentElement.classList.toggle("dark", theme === "dark");
+  }, [theme]);
+
+  useEffect(() => {
     if (!open) return;
 
-    function handleEscape(event: KeyboardEvent) {
+    const handleEscape = (event: KeyboardEvent) => {
       if (event.key === "Escape") setOpen(false);
-    }
+    };
 
     window.addEventListener("keydown", handleEscape);
     return () => window.removeEventListener("keydown", handleEscape);
   }, [open]);
 
-  const navClass = (href: string) =>
-    `inline-flex h-8 items-center rounded-md px-2.5 text-[13px] font-medium transition-colors ${
-      isActive(href)
-        ? "bg-teal-50 text-teal-800 dark:bg-teal-950/80 dark:text-teal-300"
-        : "text-slate-600 hover:bg-slate-100/80 hover:text-slate-950 dark:text-slate-300 dark:hover:bg-slate-800/70 dark:hover:text-white"
-    }`;
+  useEffect(() => {
+    setOpen(false);
+  }, [pathname]);
+
+  const toggleTheme = () =>
+    setPublicTheme(theme === "dark" ? "light" : "dark");
 
   const closeMenu = () => setOpen(false);
 
+  const navClass = (href: string) =>
+    `inline-flex h-9 items-center rounded-lg px-3 text-[13px] font-medium transition-colors duration-200 ${
+      isActive(href)
+        ? "bg-blue-50 text-blue-700 dark:bg-blue-400/10 dark:text-blue-300"
+        : "text-slate-600 hover:bg-blue-50/70 hover:text-blue-700 dark:text-slate-300 dark:hover:bg-blue-400/[0.08] dark:hover:text-blue-300"
+    }`;
+
+  const iconButton =
+    "inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-slate-200 bg-white/80 text-slate-600 transition-all duration-200 hover:border-blue-300 hover:bg-blue-50 hover:text-blue-700 dark:border-white/10 dark:bg-white/[0.04] dark:text-slate-300 dark:hover:border-blue-400/40 dark:hover:bg-blue-400/10 dark:hover:text-blue-300";
+
+  const primaryButton =
+    "inline-flex h-10 items-center justify-center gap-2 rounded-xl bg-blue-600 px-4 text-[13px] font-semibold text-white shadow-[0_4px_14px_rgba(37,99,235,0.16)] transition-all duration-200 hover:-translate-y-0.5 hover:bg-blue-700 hover:shadow-[0_7px_22px_rgba(37,99,235,0.24)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 dark:bg-blue-500 dark:text-white dark:hover:bg-blue-400";
+
   return (
-    <header className="sticky top-0 z-50 border-b border-slate-200/90 bg-white/95 backdrop-blur-md dark:border-slate-800/90 dark:bg-slate-950/95">
+    <header className="sticky top-0 z-50 border-b border-slate-200/80 bg-white/90 backdrop-blur-2xl dark:border-white/[0.07] dark:bg-[#081525]/95">
+
+      {/* Subtle blue accent */}
+      <div className="h-[2px] bg-gradient-to-r from-transparent via-blue-500 to-transparent opacity-70" />
+
       <a
         href="#main-content"
-        className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-2.5 focus:z-[70] focus:rounded-md focus:bg-white focus:px-3.5 focus:py-2 focus:text-xs focus:font-semibold focus:text-slate-900 focus:shadow-md dark:focus:bg-slate-900 dark:focus:text-white"
+        className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-3 focus:z-[80] focus:rounded-lg focus:bg-white focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-slate-900"
       >
         Skip to content
       </a>
 
-      <div className="mx-auto flex h-14 max-w-6xl items-center justify-between gap-4 px-4 sm:px-6">
-        {/* Brand */}
+      <div className="mx-auto flex h-[72px] max-w-[1440px] items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
+
+        {/* BRAND */}
         <Link
           href="/"
           aria-label="HumanSafety home"
-          className="inline-flex shrink-0 items-center gap-2"
+          className="group flex shrink-0 items-center gap-2.5"
         >
           <Image
             src={theme === "dark" ? "/dark-logo.webp" : "/light-logo.webp"}
             alt=""
-            width={40}
-            height={40}
-            sizes="40px"
+            width={42}
+            height={42}
+            sizes="42px"
             priority
-            className="h-10 w-10 shrink-0 rounded-lg object-cover ring-1 ring-slate-200/70 dark:ring-slate-700"
+            className="h-[42px] w-[42px] rounded-xl object-cover ring-1 ring-slate-200/70 transition-all duration-200 group-hover:ring-blue-400/60 dark:ring-white/10"
           />
 
-          <span className="text-[15px] font-bold tracking-tight text-slate-950 dark:text-white">
-            Human<span className="text-teal-700 dark:text-teal-400">Safety</span>
+          <span className="text-[18px] font-extrabold tracking-[-0.8px] text-slate-950 dark:text-white">
+            Human<span className="text-blue-600 dark:text-blue-400">Safety</span>
+            <span className="mt-0.5 block text-[9px] font-semibold tracking-[2px] text-slate-400 dark:text-slate-500">
+              YOUR SAFETY. YOUR CONTROL.
+            </span>
           </span>
         </Link>
 
-        {/* Desktop navigation */}
+        {/* DESKTOP NAVIGATION */}
         <nav
-          className="hidden items-center gap-0.5 lg:flex"
           aria-label="Primary navigation"
+          className="hidden items-center gap-0.5 xl:flex"
         >
           {navLinks.map(({ label, href }) => (
             <Link
@@ -125,171 +144,197 @@ export function Header() {
             </Link>
           ))}
 
-          {/* Resources dropdown */}
-          <details className="group relative">
-            <summary
-              className={`flex h-8 cursor-pointer list-none items-center gap-1 rounded-md px-2.5 text-[13px] font-medium transition-colors marker:hidden ${
+          {/* RESOURCES */}
+          <div className="group relative">
+            <button
+              type="button"
+              aria-haspopup="true"
+              className={`inline-flex h-9 items-center gap-1.5 rounded-lg px-3 text-[13px] font-medium transition-colors ${
                 resourcesActive
-                  ? "bg-teal-50 text-teal-800 dark:bg-teal-950/80 dark:text-teal-300"
-                  : "text-slate-600 hover:bg-slate-100/80 hover:text-slate-950 dark:text-slate-300 dark:hover:bg-slate-800/70 dark:hover:text-white"
+                  ? "bg-blue-50 text-blue-700 dark:bg-blue-400/10 dark:text-blue-300"
+                  : "text-slate-600 hover:bg-blue-50 hover:text-blue-700 dark:text-slate-300 dark:hover:bg-blue-400/[0.08] dark:hover:text-blue-300"
               }`}
             >
-              <span>Resources</span>
-              <ChevronDown className="h-3.5 w-3.5 transition-transform group-open:rotate-180" />
-            </summary>
+              Resources
+              <ChevronDown className="h-3.5 w-3.5 transition-transform duration-200 group-hover:rotate-180 group-focus-within:rotate-180" />
+            </button>
 
-            <div className="absolute right-0 top-full z-50 mt-2 w-60 rounded-xl border border-slate-200 bg-white p-1.5 shadow-lg dark:border-slate-800 dark:bg-slate-900">
-              {resourceLinks.map(({ label, href }) => (
-                <Link
-                  key={href}
-                  href={href}
-                  aria-current={isActive(href) ? "page" : undefined}
-                  className={`group/link flex items-center justify-between gap-2.5 rounded-lg px-3 py-2 text-[13px] transition ${
-                    isActive(href)
-                      ? "bg-teal-50 font-semibold text-teal-800 dark:bg-teal-950/70 dark:text-teal-300"
-                      : "text-slate-600 hover:bg-slate-100/80 hover:text-slate-950 dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:text-white"
-                  }`}
-                >
-                  <span className="flex items-center gap-2">
-                    {href === "/download" && (
-                      <Download className="h-3.5 w-3.5 text-teal-700 dark:text-teal-400" />
-                    )}
-                    {label}
-                  </span>
-                  <ArrowUpRight className="h-3.5 w-3.5 shrink-0 opacity-40 transition group-hover/link:translate-x-0.5 group-hover/link:-translate-y-0.5 group-hover/link:opacity-100" />
-                </Link>
-              ))}
+            <div className="invisible absolute right-0 top-full z-50 w-[280px] translate-y-2 pt-3 opacity-0 transition-all duration-200 group-hover:visible group-hover:translate-y-0 group-hover:opacity-100 group-focus-within:visible group-focus-within:translate-y-0 group-focus-within:opacity-100">
+              <div className="rounded-2xl border border-slate-200 bg-white p-2 shadow-[0_20px_60px_rgba(15,23,42,0.13)] dark:border-white/10 dark:bg-[#101f32] dark:shadow-black/30">
+
+                <p className="px-3 pb-2 pt-2 text-[10px] font-bold tracking-[0.18em] text-slate-400">
+                  EXPLORE RESOURCES
+                </p>
+
+                {resourceLinks.map(({ label, href }) => (
+                  <Link
+                    key={href}
+                    href={href}
+                    aria-current={isActive(href) ? "page" : undefined}
+                    className={`group/item flex items-center justify-between rounded-xl px-3 py-3 text-[13px] transition-colors ${
+                      isActive(href)
+                        ? "bg-blue-50 font-semibold text-blue-700 dark:bg-blue-400/10 dark:text-blue-300"
+                        : "text-slate-600 hover:bg-blue-50 hover:text-blue-700 dark:text-slate-300 dark:hover:bg-blue-400/[0.08] dark:hover:text-blue-300"
+                    }`}
+                  >
+                    <span className="flex items-center gap-2.5">
+                      {href === "/download" ? (
+                        <Download className="h-4 w-4 text-blue-600 dark:text-blue-400" />
+                      ) : (
+                        <ArrowUpRight className="h-4 w-4 text-slate-400" />
+                      )}
+                      {label}
+                    </span>
+
+                    <ArrowRight className="h-3.5 w-3.5 opacity-0 transition-all group-hover/item:translate-x-1 group-hover/item:opacity-100" />
+                  </Link>
+                ))}
+
+                <div className="mt-2 rounded-xl bg-blue-50 p-3 dark:bg-blue-400/[0.07]">
+                  <div className="flex items-center gap-2 text-xs font-semibold text-blue-800 dark:text-blue-300">
+                    <ShieldCheck className="h-4 w-4" />
+                    HumanSafety Resources
+                  </div>
+                  <p className="mt-1 text-[11px] leading-5 text-slate-500 dark:text-slate-400">
+                    Explore safety guides and trusted connections.
+                  </p>
+                </div>
+              </div>
             </div>
-          </details>
+          </div>
         </nav>
 
-        {/* Desktop actions */}
-        <div className="hidden shrink-0 items-center gap-2 lg:flex">
+        {/* DESKTOP ACTIONS */}
+        <div className="hidden shrink-0 items-center gap-2 xl:flex">
           <button
             type="button"
             onClick={toggleTheme}
             aria-label={`Switch to ${theme === "dark" ? "light" : "dark"} mode`}
             title={`Switch to ${theme === "dark" ? "light" : "dark"} mode`}
-            className="inline-flex h-8 w-8 items-center justify-center rounded-md border border-slate-200 text-slate-600 transition hover:border-slate-300 hover:bg-slate-100/80 hover:text-slate-950 dark:border-slate-800 dark:text-slate-300 dark:hover:border-slate-700 dark:hover:bg-slate-800 dark:hover:text-white"
+            className={iconButton}
           >
             {theme === "dark" ? (
-              <Sun className="h-3.5 w-3.5" />
+              <Sun className="h-4 w-4" />
             ) : (
-              <Moon className="h-3.5 w-3.5" />
+              <Moon className="h-4 w-4" />
             )}
           </button>
 
           <Link
             href="/admin-login"
-            className={`inline-flex h-8 items-center gap-1 rounded-md border px-3 text-[13px] font-medium transition ${
-              pathname.startsWith("/admin")
-                ? "border-teal-300 bg-teal-50 text-teal-800 dark:border-teal-800 dark:bg-teal-950/70 dark:text-teal-300"
-                : "border-slate-200 text-slate-700 hover:border-slate-300 hover:bg-slate-100/70 dark:border-slate-800 dark:text-slate-200 dark:hover:border-slate-700 dark:hover:bg-slate-800/70"
-            }`}
+            className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-slate-200 px-3.5 text-[13px] font-semibold text-slate-700 transition-colors hover:border-blue-300 hover:bg-blue-50 hover:text-blue-700 dark:border-white/10 dark:text-slate-200 dark:hover:border-blue-400/30 dark:hover:bg-blue-400/10 dark:hover:text-blue-300"
           >
             Login
             <ArrowUpRight className="h-3.5 w-3.5" />
           </Link>
 
-          <Link
-            href="/contact"
-            className="inline-flex h-8 items-center gap-1.5 rounded-md bg-teal-700 px-3.5 text-[13px] font-medium text-white transition hover:bg-teal-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700 dark:bg-teal-600 dark:hover:bg-teal-500"
-          >
-            Contact
+          <Link href="/download" className={primaryButton}>
+            <Download className="h-4 w-4" />
+            Download App
             <ArrowRight className="h-3.5 w-3.5" />
           </Link>
         </div>
 
-        {/* Mobile controls */}
-        <div className="flex items-center gap-1.5 lg:hidden">
+        {/* MOBILE CONTROLS */}
+        <div className="flex items-center gap-2 xl:hidden">
           <button
             type="button"
             onClick={toggleTheme}
             aria-label={`Switch to ${theme === "dark" ? "light" : "dark"} mode`}
-            title={`Switch to ${theme === "dark" ? "light" : "dark"} mode`}
-            className="inline-flex h-8 w-8 items-center justify-center rounded-md border border-slate-200 text-slate-600 transition hover:bg-slate-100 dark:border-slate-800 dark:text-slate-300 dark:hover:bg-slate-800"
+            className={iconButton}
           >
             {theme === "dark" ? (
-              <Sun className="h-3.5 w-3.5" />
+              <Sun className="h-4 w-4" />
             ) : (
-              <Moon className="h-3.5 w-3.5" />
+              <Moon className="h-4 w-4" />
             )}
           </button>
 
           <button
             type="button"
-            onClick={() => setOpen((value) => !value)}
+            onClick={() => setOpen(value => !value)}
             aria-expanded={open}
             aria-controls="public-mobile-navigation"
             aria-label={open ? "Close navigation" : "Open navigation"}
-            className="inline-flex h-8 w-8 items-center justify-center rounded-md border border-slate-200 text-slate-700 transition hover:bg-slate-100 dark:border-slate-800 dark:text-slate-200 dark:hover:bg-slate-800"
+            className={`${iconButton} ${
+              open
+                ? "border-blue-300 bg-blue-50 text-blue-700 dark:border-blue-400/40 dark:bg-blue-400/10 dark:text-blue-300"
+                : ""
+            }`}
           >
-            {open ? <X className="h-4 w-4" /> : <Menu className="h-4 w-4" />}
+            {open ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
           </button>
         </div>
       </div>
 
-      {/* Mobile navigation */}
+      {/* MOBILE NAVIGATION */}
       <div
         id="public-mobile-navigation"
-        className={`absolute left-0 right-0 top-full border-b border-slate-200 bg-white shadow-lg dark:border-slate-800 dark:bg-slate-950 lg:hidden ${
-          open ? "block" : "hidden"
+        className={`absolute left-0 right-0 top-full overflow-hidden border-b border-slate-200 bg-white/95 shadow-2xl shadow-slate-900/10 backdrop-blur-2xl transition-all duration-300 dark:border-white/[0.07] dark:bg-[#081525]/[0.98] xl:hidden ${
+          open
+            ? "visible max-h-[calc(100dvh-74px)] opacity-100"
+            : "invisible max-h-0 opacity-0"
         }`}
       >
         <nav
           aria-label="Mobile navigation"
-          className="mx-auto max-h-[calc(100dvh-56px)] max-w-6xl overflow-y-auto px-4 py-3.5 sm:px-6"
+          className="mx-auto max-w-7xl overflow-y-auto px-4 py-5 sm:px-6"
         >
-          <p className="mb-2 px-2 text-[11px] font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500">
-            Navigation
-          </p>
+          <div className="mb-4 flex items-center justify-between">
+            <div>
+              <p className="text-[10px] font-bold tracking-[0.2em] text-blue-600 dark:text-blue-400">
+                EXPLORE HUMANSAFETY
+              </p>
+              <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+                Everything you need to stay connected.
+              </p>
+            </div>
+            <ShieldCheck className="h-5 w-5 text-blue-500" />
+          </div>
 
-          <div className="grid gap-0.5">
+          <div className="grid gap-1 sm:grid-cols-2">
             {allLinks.map(({ label, href }) => (
               <Link
                 key={href}
                 href={href}
                 onClick={closeMenu}
                 aria-current={isActive(href) ? "page" : undefined}
-                className={`flex h-9 items-center justify-between rounded-md px-3 text-[13px] transition ${
+                className={`flex min-h-11 items-center justify-between rounded-xl px-3.5 text-[13px] font-medium transition-colors ${
                   isActive(href)
-                    ? "bg-teal-50 font-semibold text-teal-800 dark:bg-teal-950/70 dark:text-teal-300"
-                    : "text-slate-700 hover:bg-slate-100/80 hover:text-slate-950 dark:text-slate-300 dark:hover:bg-slate-800/70 dark:hover:text-white"
+                    ? "bg-blue-50 text-blue-700 dark:bg-blue-400/10 dark:text-blue-300"
+                    : "text-slate-700 hover:bg-blue-50 hover:text-blue-700 dark:text-slate-300 dark:hover:bg-blue-400/[0.08] dark:hover:text-blue-300"
                 }`}
               >
-                <span>{label}</span>
-                {href === "/download" ? (
-                  <Download className="h-3.5 w-3.5 text-teal-700 dark:text-teal-400" />
-                ) : (
-                  <ArrowUpRight className="h-3.5 w-3.5 text-slate-400 dark:text-slate-500" />
-                )}
+                {label}
+                <ArrowUpRight className="h-3.5 w-3.5 text-slate-400" />
               </Link>
             ))}
           </div>
 
-          <div className="mt-3.5 grid grid-cols-2 gap-2 border-t border-slate-100 pt-3.5 dark:border-slate-800">
+          <div className="mt-4 grid grid-cols-2 gap-3 border-t border-slate-200 pt-4 dark:border-white/10">
             <Link
               href="/admin-login"
               onClick={closeMenu}
-              className="inline-flex h-9 items-center justify-center gap-1.5 rounded-md border border-slate-200 px-3 text-[13px] font-medium text-slate-700 transition hover:bg-slate-100/70 dark:border-slate-800 dark:text-slate-200 dark:hover:bg-slate-800/70"
+              className="flex h-11 items-center justify-center gap-2 rounded-xl border border-slate-200 text-sm font-semibold text-slate-700 transition-colors hover:border-blue-300 hover:bg-blue-50 dark:border-white/10 dark:text-slate-200 dark:hover:border-blue-400/30 dark:hover:bg-blue-400/10"
             >
               Login
-              <ArrowUpRight className="h-3.5 w-3.5" />
+              <ArrowUpRight className="h-4 w-4" />
             </Link>
 
             <Link
-              href="/contact"
+              href="/download"
               onClick={closeMenu}
-              className="inline-flex h-9 items-center justify-center gap-1.5 rounded-md bg-teal-700 px-3 text-[13px] font-medium text-white transition hover:bg-teal-800 dark:bg-teal-600 dark:hover:bg-teal-500"
+              className={primaryButton}
             >
-              <MessageCircle className="h-3.5 w-3.5" />
-              Contact
+              <Download className="h-4 w-4" />
+              Download App
             </Link>
           </div>
 
-          <p className="mt-3 text-center text-[11px] text-slate-400 dark:text-slate-500">
-            HumanSafety · Personal and family safety
-          </p>
+          <div className="mt-4 flex items-center justify-center gap-2 pb-1 text-[10px] font-medium tracking-wide text-slate-400">
+            <ShieldCheck className="h-3.5 w-3.5 text-blue-500" />
+            YOUR SAFETY. YOUR PEOPLE. YOUR CONTROL.
+          </div>
         </nav>
       </div>
     </header>

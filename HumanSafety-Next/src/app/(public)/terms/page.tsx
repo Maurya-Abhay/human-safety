@@ -1,241 +1,385 @@
+
 import type { Metadata } from "next";
 import Link from "next/link";
 import {
-  AlertCircle,
-  ArrowRight,
-  FileText,
-  ShieldCheck,
-} from "lucide-react";
-import { PageHero } from "@/components/public/PageHero";
+  Bullets,
+  ContactLines,
+  DraftNotice,
+  Page,
+  linkClass,
+} from "@/components/public/ui";
+import { SITE } from "@/components/public/site-info";
 
 export const metadata: Metadata = {
-  title: "Terms of Use",
+  title: "Terms of Use | HumanSafety",
   description:
-    "Review the draft terms governing access to and use of the HumanSafety website and services.",
+    "Read the terms and conditions governing access to and use of the HumanSafety website, mobile application and services.",
 };
 
+function TermsSection({
+  number,
+  title,
+  children,
+}: {
+  number: number;
+  title: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <section
+      id={`terms-${number}`}
+      className="scroll-mt-24 rounded-xl border border-slate-200 bg-white p-5 sm:p-6 dark:border-slate-800 dark:bg-slate-900/70"
+    >
+      <div className="flex items-start gap-4">
+        <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-blue-50 text-sm font-bold text-blue-700 dark:bg-blue-950 dark:text-blue-300">
+          {String(number).padStart(2, "0")}
+        </span>
+
+        <div className="min-w-0 flex-1">
+          <h2 className="text-base font-bold text-slate-950 dark:text-white sm:text-lg">
+            {title}
+          </h2>
+
+          <div className="mt-3 space-y-3 text-sm leading-7 text-slate-600 dark:text-slate-300">
+            {children}
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}
+
 const sections = [
-  {
-    title: "1. About these terms",
-    paragraphs: [
-      "These terms describe the proposed conditions for accessing and using the HumanSafety website and related services.",
-      "By using the service, users are expected to follow the applicable terms, privacy notice and instructions presented for individual features. The final contracting entity, effective date and applicable jurisdiction must be confirmed before publication.",
-    ],
-  },
-  {
-    title: "2. Description of the service",
-    paragraphs: [
-      "HumanSafety is designed to provide digital safety information and coordination capabilities, including trusted-contact management, family relationships, consent-based information sharing, check-ins, emergency event status and information about support organizations.",
-      "The actual functionality available to a user depends on the released version, permissions, configured providers and service availability.",
-    ],
-  },
-  {
-    title: "3. Account responsibilities",
-    paragraphs: [
-      "Users are responsible for providing accurate information where required, maintaining the confidentiality of their credentials and protecting their account from unauthorized access.",
-      "Users should not share OTPs, passwords or recovery credentials with another person. Suspected unauthorized account activity should be reported through the designated support process.",
-    ],
-  },
-  {
-    title: "4. Family connections and consent",
-    paragraphs: [
-      "Family membership and trusted-contact relationships must be managed according to the permissions and consent controls provided by the service.",
-      "A connection between people does not automatically establish unrestricted access to another person's location, personal information or private records.",
-    ],
-  },
-  {
-    title: "5. Emergency features and limitations",
-    paragraphs: [
-      "HumanSafety is not a police, ambulance, fire or emergency dispatch service. Creating an emergency event does not establish that emergency services or trusted contacts have received a notification or that help has been dispatched.",
-      "Users must contact the appropriate local emergency service when immediate assistance is required. HumanSafety must not be treated as a replacement for emergency calling or professional response.",
-    ],
-  },
-  {
-    title: "6. Location information",
-    paragraphs: [
-      "Location-related features are intended to operate according to their specified permission, purpose and access controls.",
-      "Users should review recipients and sharing settings carefully. Location information may be delayed, inaccurate or unavailable because of device, connectivity or technical limitations.",
-    ],
-  },
-  {
-    title: "7. Organization information",
-    paragraphs: [
-      "Organizations may submit information for internal review. Submission alone does not guarantee verification, publication, service availability, professional quality or response to a request.",
-      "Organization information may change. Users should independently confirm important service details when necessary, especially during urgent situations.",
-    ],
-  },
-  {
-    title: "8. AI-assisted information",
-    paragraphs: [
-      "Where available, AI-assisted features provide informational guidance only. Their responses may be incomplete, inaccurate or unsuitable for a particular situation.",
-      "Users should not rely on AI output as a substitute for professional advice, official instructions or emergency services.",
-    ],
-  },
-  {
-    title: "9. Acceptable use",
-    paragraphs: [
-      "Users must not misuse the service to harass, threaten, impersonate, defraud, stalk or unlawfully monitor another person.",
-      "Users must not attempt to bypass permissions, gain unauthorized access, interfere with service operations, submit knowingly false reports or misuse organization and emergency workflows.",
-    ],
-  },
-  {
-    title: "10. Subscriptions and payments",
-    paragraphs: [
-      "Where paid features are introduced, the applicable price, billing interval, renewal conditions, taxes, payment methods, cancellation process and refund terms must be presented before purchase.",
-      "A subscription should only be activated after the payment provider confirms the relevant transaction through the configured secure verification process.",
-      "No proposed VIP price or subscription term should be treated as final unless it is explicitly published in the active checkout flow.",
-    ],
-  },
-  {
-    title: "11. Third-party services",
-    paragraphs: [
-      "The service may depend on external infrastructure and providers for hosting, communication, mapping, payment processing, AI and other integrations.",
-      "Third-party services may have their own availability, terms and privacy practices. HumanSafety cannot guarantee that an external provider will operate without interruption.",
-    ],
-  },
-  {
-    title: "12. Intellectual property",
-    paragraphs: [
-      "The HumanSafety name, branding, original website content, software and other materials may be protected by applicable intellectual property laws.",
-      "Users may not copy, redistribute, modify or commercially exploit protected materials without the required permission, except where permitted by applicable law.",
-    ],
-  },
-  {
-    title: "13. Service availability and changes",
-    paragraphs: [
-      "Features may be updated, suspended, restricted or discontinued for maintenance, security, operational or legal reasons.",
-      "The service may not always be available or error-free. Planned maintenance and material product changes should be communicated through appropriate channels where practical.",
-    ],
-  },
-  {
-    title: "14. Suspension and account restrictions",
-    paragraphs: [
-      "Access may be restricted where necessary to protect users, investigate suspected misuse, address security risks or comply with applicable legal requirements.",
-      "The final policy should define the review, notification, appeal and account-termination processes before production publication.",
-    ],
-  },
-  {
-    title: "15. Liability and responsibilities",
-    paragraphs: [
-      "The service is provided subject to the limitations described in the applicable legal terms and law. Digital coordination tools cannot guarantee communication delivery, third-party response, emergency assistance or uninterrupted operation.",
-      "Any limitation of liability, exclusion, indemnity or consumer-rights provision must be drafted and reviewed by qualified legal counsel for the applicable jurisdictions.",
-    ],
-  },
-  {
-    title: "16. Changes to these terms",
-    paragraphs: [
-      "These terms may be revised when the product, its services or applicable requirements change.",
-      "The final version should specify its effective date and explain how material changes are communicated to users.",
-    ],
-  },
+  "Acceptance of terms",
+  "Eligibility",
+  "Your account",
+  "Nature of the service",
+  "Acceptable use",
+  "Your content",
+  "VIP and payments",
+  "Organizations",
+  "Changes and availability",
+  "Disclaimers and liability",
+  "Ending your use",
+  "Governing law",
+  "Contact information",
 ];
 
 export default function TermsPage() {
   return (
-    <div className="bg-white text-slate-900 dark:bg-slate-950 dark:text-slate-100">
-      <PageHero
-        eyebrow="Legal Terms"
-        title="Terms of use"
-        description="Understand the proposed conditions for accessing and using the HumanSafety website and services."
-      />
+    <Page
+      eyebrow="Legal & Terms"
+      title="Terms of use."
+      description={`Understand the rules, responsibilities and conditions that apply when using HumanSafety.${SITE.effectiveDate ? ` Effective ${SITE.effectiveDate}.` : ""}`}
+    >
+      <div className="mx-auto max-w-4xl px-4 py-8 sm:px-6 sm:py-12">
 
-      <section className="mx-auto max-w-6xl px-4 pt-8 sm:px-6">
-        <div className="flex flex-col gap-3 rounded-xl border border-amber-200/90 bg-amber-50/80 p-4 dark:border-amber-800/60 dark:bg-amber-950/30 sm:flex-row sm:items-start sm:p-5">
-          <AlertCircle
-            className="mt-0.5 h-4 w-4 shrink-0 text-amber-700 dark:text-amber-400"
-            aria-hidden="true"
-          />
-          <div>
-            <h2 className="text-sm font-semibold text-slate-900 dark:text-amber-100">
-              Draft terms — legal review required
-            </h2>
-            <p className="mt-1 text-xs leading-relaxed text-slate-700 dark:text-amber-200/80 sm:text-[13.5px]">
-              This draft is not a final legal agreement. The operating entity,
-              jurisdiction, effective date, consumer rights, payment conditions
-              and other legal provisions must be reviewed and finalized before the
-              terms are published.
-            </p>
-          </div>
+        {/* Draft notice */}
+        <div className="mb-7">
+          <DraftNotice />
         </div>
-      </section>
 
-      <section className="mx-auto grid max-w-6xl gap-8 px-4 py-10 sm:px-6 sm:py-12 lg:grid-cols-[220px_1fr]">
-        <aside className="h-fit rounded-xl border border-slate-200/90 bg-slate-50 p-4 dark:border-slate-800 dark:bg-slate-900/60 lg:sticky lg:top-20">
-          <div className="flex items-center gap-2">
-            <FileText
-              className="h-4 w-4 text-teal-700 dark:text-teal-400"
-              aria-hidden="true"
-            />
-            <h2 className="text-xs font-semibold uppercase tracking-wider text-slate-900 dark:text-white">
-              Terms overview
-            </h2>
-          </div>
-          <p className="mt-2 text-xs leading-relaxed text-slate-500 dark:text-slate-400">
-            Review the service conditions and important limitations.
+        {/* Introduction */}
+        <div className="mb-8 rounded-xl border border-blue-200 bg-blue-50/70 p-5 dark:border-blue-900/60 dark:bg-blue-950/30">
+          <h2 className="text-sm font-bold text-blue-800 dark:text-blue-300">
+            Before using HumanSafety
+          </h2>
+          <p className="mt-2 text-sm leading-7 text-slate-700 dark:text-slate-300">
+            These Terms of Use explain your rights and responsibilities
+            when accessing our website, mobile application and related
+            services. Please read them carefully before using HumanSafety.
           </p>
-          <Link
-            href="/emergency-disclaimer"
-            className="mt-3.5 inline-flex items-center gap-1.5 text-xs font-semibold text-teal-700 transition hover:text-teal-900 dark:text-teal-400 dark:hover:text-teal-300"
-          >
-            Emergency disclaimer
-            <ArrowRight className="h-3.5 w-3.5" />
-          </Link>
-        </aside>
+          <p className="mt-3 text-xs text-slate-500 dark:text-slate-400">
+            By accessing or using our services, you agree to these terms.
+          </p>
+        </div>
 
-        <div className="min-w-0">
-          <div className="mb-7 flex items-start gap-3 rounded-xl border border-slate-200/90 bg-white p-4 dark:border-slate-800 dark:bg-slate-900/70">
-            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-teal-50 text-teal-700 dark:bg-teal-950/80 dark:text-teal-300">
-              <ShieldCheck className="h-4 w-4" aria-hidden="true" />
-            </div>
-            <div>
-              <h2 className="text-sm font-semibold text-slate-900 dark:text-white">
-                Responsible use of HumanSafety
-              </h2>
-              <p className="mt-0.5 text-xs leading-relaxed text-slate-500 dark:text-slate-400">
-                Consent, privacy and clear emergency limitations are important
-                conditions of the intended service.
-              </p>
-            </div>
-          </div>
+        {/* Contents */}
+        <nav
+          aria-label="Terms of use contents"
+          className="mb-8 rounded-xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900"
+        >
+          <h2 className="text-sm font-bold text-slate-900 dark:text-white">
+            On this page
+          </h2>
 
-          <div className="divide-y divide-slate-200/70 dark:divide-slate-800/80">
-            {sections.map((section) => (
-              <article key={section.title} className="py-5 first:pt-0">
-                <h2 className="text-sm font-bold text-slate-950 dark:text-white sm:text-[15px]">
-                  {section.title}
-                </h2>
-                <div className="mt-2 space-y-2.5">
-                  {section.paragraphs.map((paragraph) => (
-                    <p
-                      key={paragraph}
-                      className="text-xs leading-relaxed text-slate-600 dark:text-slate-300 sm:text-[13.5px]"
-                    >
-                      {paragraph}
-                    </p>
-                  ))}
-                </div>
-              </article>
+          <div className="mt-4 grid gap-x-6 gap-y-2 sm:grid-cols-2">
+            {sections.map((item, index) => (
+              <a
+                key={item}
+                href={`#terms-${index + 1}`}
+                className="flex items-center gap-2 py-1 text-sm text-slate-600 transition-colors hover:text-blue-700 dark:text-slate-400 dark:hover:text-blue-400"
+              >
+                <span className="text-xs font-semibold text-blue-600 dark:text-blue-400">
+                  {String(index + 1).padStart(2, "0")}
+                </span>
+                {item}
+              </a>
             ))}
           </div>
+        </nav>
 
-          <div className="mt-8 rounded-xl border border-slate-200/90 bg-slate-50 p-5 dark:border-slate-800 dark:bg-slate-900/60">
-            <h2 className="text-sm font-semibold text-slate-900 dark:text-white">
-              Questions about these terms?
-            </h2>
-            <p className="mt-1 text-xs leading-relaxed text-slate-600 dark:text-slate-400 sm:text-[13.5px]">
-              Contact HumanSafety for general questions about the website and
-              service.
+        {/* Terms */}
+        <div className="space-y-4">
+
+          <TermsSection number={1} title="Acceptance of terms">
+            <p>
+              By accessing or using the HumanSafety website, application
+              or services, you agree to these Terms of Use, our{" "}
+              <Link href="/privacy-policy" className={linkClass}>
+                Privacy Policy
+              </Link>{" "}
+              and{" "}
+              <Link href="/emergency-disclaimer" className={linkClass}>
+                Emergency Disclaimer
+              </Link>.
             </p>
-            <Link
-              href="/contact"
-              className="mt-3 inline-flex items-center gap-1.5 text-xs font-semibold text-teal-700 transition hover:text-teal-900 dark:text-teal-400 dark:hover:text-teal-300 sm:text-[13px]"
-            >
-              Contact us
-              <ArrowRight className="h-3.5 w-3.5" />
+            <p>
+              If you do not agree with these terms, please do not use
+              HumanSafety.
+            </p>
+          </TermsSection>
+
+          <TermsSection number={2} title="Who can use HumanSafety">
+            <p>
+              You must be legally capable of entering into a binding
+              agreement under the laws applicable to you.
+            </p>
+            <p>
+              Where permitted by applicable law, minors may use the
+              service with appropriate parent or guardian consent.
+              You agree to provide accurate and up-to-date information.
+            </p>
+          </TermsSection>
+
+          <TermsSection number={3} title="Your account and security">
+            <Bullets
+              items={[
+                "Keep your password and registered phone number secure.",
+                "Do not share your account credentials with unauthorized people.",
+                "Provide accurate information during registration.",
+                "Notify us if you suspect unauthorized access or account misuse.",
+                "You are responsible for activity performed through your account, to the extent permitted by law.",
+              ]}
+            />
+          </TermsSection>
+
+          <TermsSection number={4} title="What HumanSafety does and does not do">
+            <p>
+              HumanSafety provides tools that help you notify selected
+              trusted contacts and organizations, share information
+              and manage personal safety activities.
+            </p>
+            <p>
+              HumanSafety is not an emergency response provider and
+              does not dispatch police, ambulance or fire services.
+            </p>
+            <p>
+              We cannot guarantee alert delivery, response time,
+              location accuracy or uninterrupted service. In an
+              emergency, contact the appropriate emergency service
+              directly.
+            </p>
+            <div className="rounded-lg border border-red-200 bg-red-50 p-4 text-red-900 dark:border-red-900/60 dark:bg-red-950/30 dark:text-red-200">
+              <p className="font-semibold">
+                Emergency number: 112
+              </p>
+              <p className="mt-1">
+                Never rely solely on HumanSafety when immediate
+                emergency assistance is required.
+              </p>
+            </div>
+          </TermsSection>
+
+          <TermsSection number={5} title="Acceptable use">
+            <p>You agree not to:</p>
+            <Bullets
+              items={[
+                "Send false, misleading or prank emergency alerts.",
+                "Harass, stalk, threaten or track another person without their consent.",
+                "Access or share another person's location without proper authorization.",
+                "Misuse directory listings, organization services or support features.",
+                "Attempt unauthorized access to accounts, systems or information.",
+                "Break applicable laws or interfere with the operation and security of the service.",
+              ]}
+            />
+            <p>
+              We may restrict, suspend or terminate accounts involved
+              in prohibited activities, subject to applicable law.
+            </p>
+          </TermsSection>
+
+          <TermsSection number={6} title="Your content and permissions">
+            <p>
+              You retain ownership of the information and content you
+              submit through HumanSafety.
+            </p>
+            <p>
+              You grant us permission to process, store and transmit
+              that information only as necessary to operate, maintain
+              and provide the services described in our{" "}
+              <Link href="/privacy-policy" className={linkClass}>
+                Privacy Policy
+              </Link>.
+            </p>
+            <p>
+              You are responsible for ensuring that information you
+              submit or share is accurate and that you have the
+              necessary permissions.
+            </p>
+          </TermsSection>
+
+          <TermsSection number={7} title="VIP plans, subscriptions and payments">
+            <p>
+              HumanSafety provides essential safety features without
+              requiring a VIP subscription. VIP is optional and offers
+              increased limits and additional convenience.
+            </p>
+            <Bullets
+              items={[
+                "Available prices, billing intervals and benefits are displayed before payment.",
+                "Payments are processed through our designated payment provider.",
+                "Payment provider terms may also apply to your transaction.",
+                "Subscription cancellation and refund conditions are explained in our Refund Policy.",
+                "When VIP ends, your account may return to Free plan limits.",
+              ]}
+            />
+            <p>
+              Read our{" "}
+              <Link href="/pricing" className={linkClass}>
+                Pricing and plans
+              </Link>{" "}
+              and{" "}
+              <Link href="/refund-policy" className={linkClass}>
+                Refund and cancellation policy
+              </Link>.
+            </p>
+          </TermsSection>
+
+          <TermsSection number={8} title="Organization responsibilities">
+            <p>
+              Organizations using HumanSafety must provide accurate
+              registration details, maintain current contact information
+              and respond honestly to requests.
+            </p>
+            <p>
+              We may review, approve, reject, suspend or remove
+              organization listings at our discretion, subject to
+              applicable law.
+            </p>
+            <p>
+              A verified listing does not guarantee availability,
+              acceptance of requests or delivery of services.
+            </p>
+            <Link href="/organizations" className={linkClass}>
+              Organization application and review process
+            </Link>
+          </TermsSection>
+
+          <TermsSection number={9} title="Changes and service availability">
+            <p>
+              We may update, modify, suspend or discontinue certain
+              features to maintain security, improve functionality
+              or comply with legal requirements.
+            </p>
+            <p>
+              Where appropriate, important changes will be communicated
+              through the application or our website.
+            </p>
+            <p>
+              We do not guarantee that every feature will always be
+              available without interruption.
+            </p>
+          </TermsSection>
+
+          <TermsSection number={10} title="Disclaimers and limits of liability">
+            <p>
+              To the extent permitted by applicable law, HumanSafety
+              services are provided on an &quot;as is&quot; and
+              &quot;as available&quot; basis.
+            </p>
+            <p>
+              We do not guarantee that alerts will always reach their
+              intended recipients or that third parties will respond.
+            </p>
+            <p>
+              To the extent permitted by law, we are not responsible
+              for indirect or consequential losses arising from service
+              interruptions, delayed notifications or failed delivery.
+            </p>
+            <p>
+              Nothing in these terms excludes or limits any right,
+              remedy or liability that cannot legally be excluded
+              or limited under applicable law.
+            </p>
+            <Link href="/emergency-disclaimer" className={linkClass}>
+              Read the complete Emergency Disclaimer
+            </Link>
+          </TermsSection>
+
+          <TermsSection number={11} title="Ending your use">
+            <p>
+              You may stop using HumanSafety at any time.
+            </p>
+            <p>
+              You can also request account deletion through the
+              available account settings or follow our{" "}
+              <Link href="/delete-account" className={linkClass}>
+                account deletion instructions
+              </Link>.
+            </p>
+            <p>
+              We may suspend or terminate access where required
+              for security, misuse prevention or legal compliance.
+            </p>
+          </TermsSection>
+
+          <TermsSection number={12} title="Governing law and jurisdiction">
+            <p>
+              These terms are governed by the laws of India,
+              subject to applicable mandatory legal protections.
+            </p>
+            <p>
+              {SITE.jurisdiction
+                ? `Subject to applicable law, disputes will be subject to the jurisdiction of ${SITE.jurisdiction}.`
+                : "Disputes will be handled by the courts having jurisdiction under applicable Indian law."}
+            </p>
+          </TermsSection>
+
+          <TermsSection number={13} title="Contact and support">
+            <p>
+              For questions about these terms, account issues or
+              service-related concerns, contact our team using
+              the details below.
+            </p>
+            <div className="rounded-lg border border-slate-200 bg-slate-50 p-4 dark:border-slate-700 dark:bg-slate-950/60">
+              <ContactLines />
+            </div>
+          </TermsSection>
+        </div>
+
+        {/* Related legal documents */}
+        <div className="mt-8 border-t border-slate-200 pt-6 dark:border-slate-800">
+          <h2 className="text-sm font-bold text-slate-900 dark:text-white">
+            Related legal documents
+          </h2>
+
+          <div className="mt-4 flex flex-wrap gap-x-5 gap-y-3 text-sm">
+            <Link href="/privacy-policy" className={linkClass}>
+              Privacy Policy
+            </Link>
+            <Link href="/refund-policy" className={linkClass}>
+              Refund Policy
+            </Link>
+            <Link href="/emergency-disclaimer" className={linkClass}>
+              Emergency Disclaimer
+            </Link>
+            <Link href="/contact" className={linkClass}>
+              Contact
             </Link>
           </div>
         </div>
-      </section>
-    </div>
+      </div>
+    </Page>
   );
 }

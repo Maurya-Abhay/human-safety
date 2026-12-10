@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useState } from "react";
@@ -12,10 +13,10 @@ import {
 type FormStatus = "idle" | "loading" | "success" | "error";
 
 const inputClass =
-  "h-10 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-teal-600 focus:ring-2 focus:ring-teal-500/20 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100 dark:placeholder:text-slate-500 dark:focus:border-teal-400 dark:focus:ring-teal-500/20";
+  "h-10 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/15 dark:border-slate-700 dark:bg-slate-950 dark:text-white dark:focus:border-blue-400";
 
 const labelClass =
-  "grid gap-1.5 text-xs font-semibold text-slate-700 dark:text-slate-300 sm:text-[13px]";
+  "grid gap-1.5 text-xs font-semibold text-slate-700 dark:text-slate-300";
 
 export function ContactForm() {
   const [status, setStatus] = useState<FormStatus>("idle");
@@ -41,11 +42,14 @@ export function ContactForm() {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
+          Accept: "application/json",
         },
         body: JSON.stringify(body),
       });
 
-      if (!response.ok) {
+      const result = await response.json().catch(() => null);
+
+      if (!response.ok || !result?.success) {
         setStatus("error");
         return;
       }
@@ -63,23 +67,20 @@ export function ContactForm() {
       className="space-y-4"
       aria-busy={status === "loading"}
     >
+      {/* Submission feedback */}
       {status === "success" && (
         <div
           role="status"
           aria-live="polite"
-          className="flex items-start gap-2.5 rounded-lg border border-emerald-200 bg-emerald-50/80 p-3.5 dark:border-emerald-800/70 dark:bg-emerald-950/35"
+          className="flex items-start gap-2.5 rounded-lg border border-blue-200 bg-blue-50 p-3 dark:border-blue-900 dark:bg-blue-950/40"
         >
-          <CheckCircle2
-            className="mt-0.5 h-4 w-4 shrink-0 text-emerald-700 dark:text-emerald-400"
-            aria-hidden="true"
-          />
+          <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-blue-600 dark:text-blue-400" />
           <div>
-            <p className="text-xs font-semibold text-emerald-950 dark:text-emerald-100 sm:text-sm">
-              Message submitted successfully
+            <p className="text-sm font-semibold text-blue-900 dark:text-blue-200">
+              Message sent successfully
             </p>
-            <p className="mt-0.5 text-xs leading-relaxed text-emerald-800 dark:text-emerald-300/85">
-              Your message has been received by the contact system. This does
-              not guarantee an immediate response.
+            <p className="mt-0.5 text-xs text-blue-800 dark:text-blue-300">
+              Your enquiry has been received. Our team will review it.
             </p>
           </div>
         </div>
@@ -89,30 +90,28 @@ export function ContactForm() {
         <div
           role="alert"
           aria-live="assertive"
-          className="flex items-start gap-2.5 rounded-lg border border-red-200 bg-red-50/80 p-3.5 dark:border-red-800/70 dark:bg-red-950/40"
+          className="flex items-start gap-2.5 rounded-lg border border-red-200 bg-red-50 p-3 dark:border-red-900 dark:bg-red-950/40"
         >
-          <AlertCircle
-            className="mt-0.5 h-4 w-4 shrink-0 text-red-700 dark:text-red-400"
-            aria-hidden="true"
-          />
+          <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-red-600 dark:text-red-400" />
           <div>
-            <p className="text-xs font-semibold text-red-950 dark:text-red-200 sm:text-sm">
+            <p className="text-sm font-semibold text-red-900 dark:text-red-200">
               Unable to send your message
             </p>
-            <p className="mt-0.5 text-xs leading-relaxed text-red-800 dark:text-red-200/85">
-              Please check your details and internet connection, then try again.
-              Your submission has not been confirmed.
+            <p className="mt-0.5 text-xs text-red-800 dark:text-red-300">
+              Please check your details and connection, then try again.
             </p>
           </div>
         </div>
       )}
 
-      <fieldset disabled={status === "loading"} className="space-y-4">
-        <div className="grid gap-4 sm:grid-cols-2">
+      {/* Form fields */}
+      <fieldset
+        disabled={status === "loading"}
+        className="space-y-3.5 disabled:opacity-70"
+      >
+        <div className="grid gap-3.5 sm:grid-cols-2">
           <label className={labelClass}>
-            <span>
-              Full name <span className="text-red-600 dark:text-red-400">*</span>
-            </span>
+            Full name <span className="text-red-500">*</span>
             <input
               name="name"
               required
@@ -125,10 +124,7 @@ export function ContactForm() {
           </label>
 
           <label className={labelClass}>
-            <span>
-              Email or phone{" "}
-              <span className="text-red-600 dark:text-red-400">*</span>
-            </span>
+            Email or phone <span className="text-red-500">*</span>
             <input
               name="emailOrPhone"
               type="text"
@@ -136,73 +132,68 @@ export function ContactForm() {
               minLength={5}
               maxLength={200}
               autoComplete="on"
-              placeholder="Enter your email address or phone number"
+              placeholder="Email address or phone"
               className={inputClass}
             />
           </label>
         </div>
 
         <label className={labelClass}>
-          <span>
-            Subject <span className="text-red-600 dark:text-red-400">*</span>
-          </span>
+          Subject <span className="text-red-500">*</span>
           <input
             name="subject"
             required
             minLength={3}
             maxLength={150}
-            placeholder="What is your enquiry about?"
+            placeholder="Enter enquiry subject"
             className={inputClass}
           />
         </label>
 
         <label className={labelClass}>
-          <span>
-            Message <span className="text-red-600 dark:text-red-400">*</span>
-          </span>
+          Message <span className="text-red-500">*</span>
           <textarea
             name="message"
             required
             minLength={10}
             maxLength={5000}
             rows={4}
-            placeholder="Write your message here..."
-            className="w-full resize-y rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm leading-relaxed text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-teal-600 focus:ring-2 focus:ring-teal-500/20 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100 dark:placeholder:text-slate-500 dark:focus:border-teal-400 dark:focus:ring-teal-500/20"
+            placeholder="How can we help you?"
+            className="w-full resize-y rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-sm leading-relaxed text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/15 dark:border-slate-700 dark:bg-slate-950 dark:text-white dark:focus:border-blue-400"
           />
-          <span className="text-[11px] font-normal text-slate-500 dark:text-slate-400 sm:text-xs">
-            Please do not include passwords, OTPs or unnecessary sensitive
-            personal information.
+          <span className="text-[11px] font-normal text-slate-500">
+            Do not include passwords, OTPs or sensitive personal information.
           </span>
         </label>
 
-        <label className="flex cursor-pointer items-start gap-2.5 pt-0.5">
+        <label className="flex cursor-pointer items-start gap-2.5">
           <input
             type="checkbox"
             name="consent"
             required
-            className="mt-0.5 h-4 w-4 shrink-0 rounded border-slate-300 accent-teal-700 dark:border-slate-700 dark:accent-teal-500"
+            className="mt-0.5 h-4 w-4 shrink-0 accent-blue-600"
           />
-          <span className="text-xs leading-relaxed text-slate-600 dark:text-slate-300 sm:text-[13px]">
-            I consent to HumanSafety using these details to process and respond
-            to my enquiry.
-            <span className="text-red-600 dark:text-red-400"> *</span>
+          <span className="text-xs leading-relaxed text-slate-600 dark:text-slate-400">
+            I consent to HumanSafety using these details to process and
+            respond to my enquiry. <span className="text-red-500">*</span>
           </span>
         </label>
       </fieldset>
 
+      {/* Submit */}
       <button
         type="submit"
         disabled={status === "loading"}
-        className="inline-flex h-10 w-full items-center justify-center gap-2 rounded-lg bg-teal-700 px-4 text-sm font-medium text-white transition hover:bg-teal-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700 disabled:cursor-not-allowed disabled:opacity-60 dark:bg-teal-600 dark:hover:bg-teal-500 sm:w-auto"
+        className="inline-flex h-10 w-full items-center justify-center gap-2 rounded-lg bg-blue-600 px-5 text-sm font-semibold text-white shadow-sm transition hover:bg-blue-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto"
       >
         {status === "loading" ? (
           <>
             <LoaderCircle className="h-4 w-4 animate-spin" />
-            Sending message...
+            Sending...
           </>
         ) : (
           <>
-            <Send className="h-4 w-4" aria-hidden="true" />
+            <Send className="h-4 w-4" />
             Send message
           </>
         )}
