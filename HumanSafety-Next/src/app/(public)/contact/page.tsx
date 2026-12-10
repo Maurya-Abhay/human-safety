@@ -62,9 +62,6 @@ const enquiryTypes: EnquiryType[] = [
 const eyebrowClass =
   "text-xs font-semibold uppercase tracking-[0.12em] text-teal-700 dark:text-teal-400";
 
-const sectionTitleClass =
-  "mt-2 text-xl font-bold tracking-tight text-slate-950 dark:text-white sm:text-2xl";
-
 const bodyTextClass =
   "text-xs leading-relaxed text-slate-600 dark:text-slate-400 sm:text-[13.5px]";
 

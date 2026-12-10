@@ -1,3 +1,4 @@
+import { appUrl } from "@/lib/app-url";
 import "server-only";
 import { createHash, randomBytes } from "node:crypto";
 import { after } from "next/server";
@@ -46,7 +47,7 @@ export async function createEmergency(owner: { id: string; displayName?: string;
   const publicToken = randomBytes(32).toString("base64url");
   const publicTokenHash = createHash("sha256").update(publicToken).digest("hex");
   const publicShareExpiresAt = new Date(Date.now() + 24 * 60 * 60 * 1000);
-  const shareBase = process.env.NEXT_PUBLIC_APP_URL;
+  const shareBase = appUrl();
   let shareUrl = "";
   if (shareBase) {
     try {

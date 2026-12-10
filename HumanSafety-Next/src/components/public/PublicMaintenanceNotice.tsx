@@ -7,25 +7,22 @@ type MaintenanceStatus = { enabled: boolean; message: string };
 
 export function PublicMaintenanceNotice() {
   const [status, setStatus] = useState<MaintenanceStatus | null>(null);
-  const [error, setError] = useState(false);
 
   useEffect(() => {
     const controller = new AbortController();
-    fetch("/api/v1/public/maintenance", { cache: "no-store", signal: controller.signal })
+    fetch("/api/v1/public/maintenance", { signal: controller.signal })
       .then(async (response) => {
         const result = await response.json().catch(() => null);
         if (!response.ok || !result?.success) throw new Error("Maintenance status unavailable.");
         setStatus(result.data as MaintenanceStatus);
       })
       .catch(() => {
-        if (!controller.signal.aborted) setError(true);
+        // Unknown status is not shown to visitors: a false "service unavailable" banner on a healthy site is worse than
+        // none. Failures are logged by the endpoint and reported by /api/v1/health/ready.
       });
     return () => controller.abort();
   }, []);
 
-  if (error) {
-    return <p role="status" className="bg-amber-50 px-4 py-2 text-center text-xs text-amber-900">Service status is temporarily unavailable.</p>;
-  }
   if (!status?.enabled) return null;
   return (
     <aside role="status" className="border-b border-amber-300 bg-amber-50 px-4 py-3 text-amber-950">

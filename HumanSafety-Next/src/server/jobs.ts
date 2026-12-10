@@ -1,4 +1,5 @@
 import "server-only";
+import { logServerError } from "@/lib/diagnostics";
 import { timingSafeEqual } from "node:crypto";
 import type { NextRequest } from "next/server";
 import { env } from "@/lib/env";
@@ -26,7 +27,8 @@ export function isJobRunning(lockedUntil: Date | null | undefined, now = Date.no
   return Boolean(lockedUntil && lockedUntil.getTime() > now);
 }
 
-function authorized(request: NextRequest) {
+/** True when the request carries `Authorization: Bearer $CRON_SECRET` (constant-time comparison). */
+export function isCronAuthorized(request: NextRequest) {
   if (!env.CRON_SECRET) return false;
   const supplied = Buffer.from(request.headers.get("authorization") ?? "");
   const expected = Buffer.from(`Bearer ${env.CRON_SECRET}`);
@@ -39,7 +41,7 @@ function authorized(request: NextRequest) {
  * leaves a record (start, finish, status, error name) that the Admin Console shows.
  */
 export async function runJob(name: string, request: NextRequest, work: () => Promise<Response>) {
-  if (!authorized(request)) return failure("UNAUTHORIZED_JOB", "Job authentication required.", 401);
+  if (!isCronAuthorized(request)) return failure("UNAUTHORIZED_JOB", "Job authentication required.", 401);
   await connectDb();
   const now = new Date();
   try {
@@ -58,7 +60,7 @@ export async function runJob(name: string, request: NextRequest, work: () => Pro
     return response;
   } catch (error) {
     await JobLock.updateOne({ name }, { $set: { lockedUntil: null, lastFinishedAt: new Date(), lastStatus: 500, lastError: error instanceof Error ? error.name : "unknown" } });
-    console.error(`Job ${name} failed`, error instanceof Error ? error.name : "unknown");
+    logServerError(`job.${name}`, error, {}, 0);
     return failure("JOB_FAILED", "The job failed. It will run again on the next schedule.", 500);
   }
 }

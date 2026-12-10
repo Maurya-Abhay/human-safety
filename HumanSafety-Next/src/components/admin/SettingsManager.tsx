@@ -10,7 +10,6 @@ import {
   Pencil,
   RotateCcw,
   ShieldAlert,
-  SlidersHorizontal,
   X,
 } from "lucide-react";
 import { adminApi, ApiError, formatValue } from "./resource-types";

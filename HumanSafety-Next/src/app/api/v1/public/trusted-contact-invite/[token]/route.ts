@@ -1,3 +1,4 @@
+import { isAllowedOrigin } from "@/lib/app-url";
 import { createHash } from "node:crypto";
 import type { NextRequest } from "next/server";
 import { z } from "zod";
@@ -53,8 +54,8 @@ export const GET = route<{ token: string }>(async (request: NextRequest, { param
 });
 
 export const POST = route<{ token: string }>(async (request: NextRequest, { params }) => {
-  const expectedOrigin = new URL(process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000").origin;
-  if (request.headers.get("origin") !== expectedOrigin) throw new HttpError(403, "ORIGIN_NOT_ALLOWED", "This invitation can only be answered from the HumanSafety website.");
+  const origin = request.headers.get("origin");
+  if (!origin || !isAllowedOrigin(origin)) throw new HttpError(403, "ORIGIN_NOT_ALLOWED", "This invitation can only be answered from the HumanSafety website.");
   const body = await parseBody(request, z.object({ response: z.enum(["accepted", "declined"]) }));
   const { token } = await params;
   const { invite, tokenHash } = await findInvite(request, token);

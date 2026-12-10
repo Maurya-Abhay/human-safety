@@ -44,8 +44,8 @@ export async function createSession(accountId: string, accountType: "user" | "st
   return token;
 }
 
-export async function getSession(cookieName: string) {
-  await connectDb();
+/** Reads the session token from the cookie (or, for user sessions, the Bearer header) without touching the database. */
+async function readSessionToken(cookieName: string) {
   const cookieStore = await cookies();
   let token = cookieStore.get(cookieName)?.value;
   if (!token && cookieName === USER_COOKIE) {
@@ -53,7 +53,18 @@ export async function getSession(cookieName: string) {
     const authorization = requestHeaders.get("authorization");
     if (authorization?.toLowerCase().startsWith("bearer ")) token = authorization.slice(7).trim();
   }
+  return token || undefined;
+}
+
+/** Cheap pre-check so anonymous requests are rejected before any database work (no connection, no query). */
+export async function hasSessionCredential(cookieName: string) {
+  return Boolean(await readSessionToken(cookieName));
+}
+
+export async function getSession(cookieName: string) {
+  const token = await readSessionToken(cookieName);
   if (!token) return null;
+  await connectDb();
   const session = await Session.findOne({
     tokenHash: hashToken(token),
     revokedAt: null,

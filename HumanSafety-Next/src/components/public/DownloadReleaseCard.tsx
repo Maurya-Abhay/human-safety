@@ -29,7 +29,6 @@ export function DownloadReleaseCard() {
     async function loadRelease() {
       try {
         const response = await fetch("/api/v1/public/app-release", {
-          cache: "no-store",
           signal: controller.signal,
         });
         const body = await response.json().catch(() => null);

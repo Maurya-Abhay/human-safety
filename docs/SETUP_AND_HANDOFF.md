@@ -41,8 +41,11 @@ Two projects, one backend:
 
 ## What was verified here, and what was not
 
+> **Newer results:** see [SECURITY.md](SECURITY.md) (2026-12-09 review: 280 backend / 115 mobile tests, zero lint warnings, production audit clean) and [DEPLOYMENT.md](DEPLOYMENT.md). The figures below are from the earlier 2026-12-06 run.
+
+
 Latest verification run (2026-12-06; exact details are also in
-`HumanSafety-Next/STATUS.md`):
+`docs/STATUS.md`):
 
 - Backend: `npm run typecheck`, full test suite (213 passed; 2 MongoDB tests
   skipped), API-doc test and production build passed. Full lint has no errors

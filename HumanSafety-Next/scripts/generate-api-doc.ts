@@ -207,8 +207,8 @@ Idempotency-Key: 8f1d2c64-3b0e-4f7a-9c11-5d2e7a6b9f10
 |---|---|
 ${routes.map((r) => `| \`${r.method} ${r.path}\` | \`${r.file}\` |`).join("\n")}
 `;
-  writeFileSync(path.resolve(__dirname, "../API.md"), out);
-  console.log(`Wrote API.md with ${routes.length} endpoints and ${Object.keys(resources).length} admin resources.`);
+  writeFileSync(path.resolve(__dirname, "../../docs/API.md"), out);
+  console.log(`Wrote docs/API.md with ${routes.length} endpoints and ${Object.keys(resources).length} admin resources.`);
 }
 
 main().catch((error) => { console.error(error); process.exit(1); });

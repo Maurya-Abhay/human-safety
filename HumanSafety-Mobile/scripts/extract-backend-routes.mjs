@@ -25,7 +25,7 @@ for (const file of walk(apiDir)) {
 }
 
 // API.md headings look like: #### `GET /api/v1/ai/conversations`
-const doc = readFileSync(join(root, "API.md"), "utf8");
+const doc = readFileSync(join(root, "..", "docs", "API.md"), "utf8");
 const documented = new Set([...doc.matchAll(/^#### `(GET|POST|PUT|PATCH|DELETE) (\/api\/[^`]+)`/gm)].map((m) => `${m[1]} ${m[2].replace(/^\/api/, "")}`));
 const implemented = new Set(Object.entries(routes).flatMap(([p, ms]) => ms.map((m) => `${m} ${p}`)));
 const undocumented = [...implemented].filter((x) => !documented.has(x)).sort();

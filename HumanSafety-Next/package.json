@@ -7,7 +7,7 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "next typegen && tsc --noEmit",
     "test": "vitest run",
     "test:integration": "vitest run tests/integration",
     "test:e2e": "playwright test",
@@ -17,7 +17,12 @@
     "seed:admin-demo": "tsx scripts/seed-admin-demo.ts",
     "migrate": "tsx scripts/migrate.ts",
     "create-first-admin": "tsx scripts/create-first-admin.ts",
-    "docs:api": "tsx scripts/generate-api-doc.ts"
+    "docs:api": "tsx scripts/generate-api-doc.ts",
+    "doctor": "tsx scripts/doctor.ts",
+    "security:seed": "tsx scripts/security/seed-idor.ts",
+    "security:sweep": "node scripts/security/idor-sweep.mjs",
+    "backup": "bash scripts/backup-db.sh",
+    "restore": "bash scripts/restore-db.sh"
   },
   "dependencies": {
     "@node-rs/argon2": "^2.2.2",

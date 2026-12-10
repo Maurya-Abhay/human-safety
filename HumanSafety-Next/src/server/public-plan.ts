@@ -1,3 +1,4 @@
+import { logServerError } from "@/lib/diagnostics";
 import "server-only";
 import { connectDb } from "@/server/db/mongoose";
 import { SubscriptionPlan } from "@/server/db/models";
@@ -22,7 +23,9 @@ export async function getPublicPlan(): Promise<PublicPlan | null> {
       ],
     }).sort({ createdAt: -1 }).select("name amountPaise currency billingInterval benefits").lean() as PublicPlan | null;
     return plan ? { name: plan.name, amountPaise: plan.amountPaise, currency: plan.currency, billingInterval: plan.billingInterval, benefits: plan.benefits ?? [] } : null;
-  } catch {
-    return null; // database unavailable: show the "not announced" state instead of failing the public page
+  } catch (error) {
+    // Database unavailable: show the "not announced" state instead of failing the public page, but never silently.
+    logServerError("db.public-plan", error);
+    return null;
   }
 }

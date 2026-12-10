@@ -1,7 +1,22 @@
+import { isAllowedOrigin } from "@/lib/app-url";
 import { NextResponse, type NextRequest } from "next/server";
 import { randomUUID } from "node:crypto";
 
 const MUTATING = new Set(["POST", "PUT", "PATCH", "DELETE"]);
+
+/**
+ * Public, anonymous, non-personal GET endpoints that are the same for every visitor. They may be cached at the CDN
+ * so every page view does not hit the database. Everything else under /api stays `no-store`.
+ */
+const PUBLIC_CACHE: Record<string, string> = {
+  "/api/v1/public/config": "public, max-age=300, s-maxage=3600, stale-while-revalidate=86400",
+  "/api/v1/public/faq": "public, max-age=300, s-maxage=3600, stale-while-revalidate=86400",
+  "/api/v1/public/organization-categories": "public, max-age=300, s-maxage=3600, stale-while-revalidate=86400",
+  "/api/v1/public/pricing": "public, max-age=30, s-maxage=60, stale-while-revalidate=300",
+  "/api/v1/billing/plans": "public, max-age=30, s-maxage=60, stale-while-revalidate=300",
+  "/api/v1/public/app-release": "public, max-age=30, s-maxage=60, stale-while-revalidate=300",
+  "/api/v1/public/maintenance": "public, max-age=15, s-maxage=30, stale-while-revalidate=120",
+};
 
 /**
  * Runs only for the API and the authenticated Admin Console pages.
@@ -17,7 +32,7 @@ export function proxy(request: NextRequest) {
     const hasBearer = request.headers.get("authorization")?.toLowerCase().startsWith("bearer ") ?? false;
     let allowed = true;
     if (origin) {
-      try { allowed = origin === new URL(process.env.NEXT_PUBLIC_APP_URL ?? "").origin; } catch { allowed = false; }
+      allowed = isAllowedOrigin(origin);
     } else if (hasCookie && !hasBearer) {
       allowed = false;
     }
@@ -27,7 +42,9 @@ export function proxy(request: NextRequest) {
   }
   if (isApi) {
     const apiResponse = NextResponse.next();
-    apiResponse.headers.set("Cache-Control", "no-store");
+    const cacheable = (request.method === "GET" || request.method === "HEAD") && !request.headers.get("authorization") && !request.headers.get("cookie")
+      ? PUBLIC_CACHE[request.nextUrl.pathname] : undefined;
+    apiResponse.headers.set("Cache-Control", cacheable ?? "no-store");
     return apiResponse;
   }
   const nonce = Buffer.from(randomUUID()).toString("base64");

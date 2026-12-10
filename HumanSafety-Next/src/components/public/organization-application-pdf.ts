@@ -1,5 +1,3 @@
-import { addVirtualFileSystem, createPdf } from "pdfmake/build/pdfmake";
-import pdfFonts from "pdfmake/build/vfs_fonts";
 
 export type OrganizationApplicationPdfDetails = {
   organizationName: string;
@@ -112,6 +110,8 @@ export async function downloadOrganizationApplicationPdf(
       : []),
   ];
 
+  // Loaded only when the person clicks download: pdfmake + fonts are ~1 MB gzip and must not ship with the page.
+  const [{ addVirtualFileSystem, createPdf }, { default: pdfFonts }] = await Promise.all([import("pdfmake/build/pdfmake"), import("pdfmake/build/vfs_fonts")]);
   addVirtualFileSystem(pdfFonts);
 
   createPdf({

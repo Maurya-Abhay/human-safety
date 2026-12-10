@@ -2,7 +2,7 @@ import "server-only";
 import { randomUUID } from "node:crypto";
 import type { NextRequest } from "next/server";
 import { HttpError } from "@/lib/errors";
-import { getSession, USER_COOKIE } from "@/server/auth/session";
+import { getSession, hasSessionCredential, USER_COOKIE } from "@/server/auth/session";
 import { enforceRateLimit, validateOrigin } from "@/server/security/request";
 import { connectDb } from "@/server/db/mongoose";
 
@@ -24,6 +24,8 @@ export async function userContext(request: NextRequest, options: { rate?: { key:
   const requestId = `req_${randomUUID()}`;
   const mutating = MUTATING.has(request.method);
   if (mutating && !validateOrigin(request)) throw new HttpError(403, "ORIGIN_NOT_ALLOWED", "The request origin is not allowed.");
+  // Anonymous requests are refused before any database work, so floods without a token cost nothing.
+  if (!(await hasSessionCredential(USER_COOKIE))) throw new HttpError(401, "UNAUTHENTICATED", "Authentication required.");
   await connectDb();
   const auth = await getSession(USER_COOKIE);
   if (!auth || auth.session.accountType !== "user") throw new HttpError(401, "UNAUTHENTICATED", "Authentication required.");

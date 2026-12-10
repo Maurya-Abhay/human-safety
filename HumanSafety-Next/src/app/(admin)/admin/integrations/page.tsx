@@ -1,4 +1,4 @@
-import { CheckCircle2, CircleSlash, Clock, Cpu, ShieldCheck, Sparkles } from "lucide-react";
+import { CheckCircle2, CircleSlash, Clock, Cpu, ShieldCheck} from "lucide-react";
 import { env } from "@/lib/env";
 import { emailDeliveryConfigured } from "@/server/email/mailer";
 import { currentPermissions } from "@/server/admin/page";

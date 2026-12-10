@@ -386,8 +386,9 @@ const peerSupportRequestSchema = new Schema({
   respondedAt: Date,
   expiresAt: { type: Date, required: true, index: { expireAfterSeconds: 60 * 60 * 24 * 90 } },
 }, baseOptions);
-peerSupportRequestSchema.index({ requesterId: 1 }, { unique: true, partialFilterExpression: { requesterActive: true } });
-peerSupportRequestSchema.index({ supporterId: 1 }, { unique: true, partialFilterExpression: { supporterActive: true } });
+// Explicit names: the field-level `index: true` above already owns the default name (requesterId_1), and a second index with that name fails to build, which silently dropped this uniqueness guarantee.
+peerSupportRequestSchema.index({ requesterId: 1 }, { name: "requesterId_active_unique", unique: true, partialFilterExpression: { requesterActive: true } });
+peerSupportRequestSchema.index({ supporterId: 1 }, { name: "supporterId_active_unique", unique: true, partialFilterExpression: { supporterActive: true } });
 
 const peerSupportBlockSchema = new Schema({
   blockerId: { type: Schema.Types.ObjectId, required: true, index: true },
@@ -579,7 +580,7 @@ const refundSchema = new Schema({
   reviewedAt: Date,
   reviewNote: { type: String, maxlength: 500 },
 }, baseOptions);
-refundSchema.index({ paymentId: 1 }, { unique: true, partialFilterExpression: { state: { $in: ["requested", "pending"] } } });
+refundSchema.index({ paymentId: 1 }, { name: "paymentId_open_unique", unique: true, partialFilterExpression: { state: { $in: ["requested", "pending"] } } });
 
 const jobRunSchema = new Schema({
   jobKey: { type: String, required: true, index: true },
@@ -880,6 +881,14 @@ export const OrganizationMember = mongoose.models.OrganizationMember ?? mongoose
 export const CaseUpdate = mongoose.models.CaseUpdate ?? mongoose.model("CaseUpdate", caseUpdateSchema);
 export const DeviceEvent = mongoose.models.DeviceEvent ?? mongoose.model("DeviceEvent", deviceEventSchema);
 export const LocationAccessLog = mongoose.models.LocationAccessLog ?? mongoose.model("LocationAccessLog", locationAccessLogSchema);
+/** Fixed-window counters for the MongoDB rate-limit fallback (used when Upstash Redis is not configured). Expired by a TTL index. */
+const rateLimitBucketSchema = new Schema({
+  _id: { type: String },
+  count: { type: Number, default: 0 },
+  expiresAt: { type: Date, required: true },
+}, { versionKey: false, strict: true });
+rateLimitBucketSchema.index({ expiresAt: 1 }, { expireAfterSeconds: 0 });
+export const RateLimitBucket = mongoose.models.RateLimitBucket ?? mongoose.model("RateLimitBucket", rateLimitBucketSchema);
 export const JobLock = mongoose.models.JobLock ?? mongoose.model("JobLock", jobLockSchema);
 export const SosPreference = mongoose.models.SosPreference ?? mongoose.model("SosPreference", sosPreferenceSchema);
 export const Attachment = mongoose.models.Attachment ?? mongoose.model("Attachment", attachmentSchema);

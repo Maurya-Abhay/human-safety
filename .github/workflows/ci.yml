@@ -1,0 +1,104 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  backend:
+    name: Backend (Next.js)
+    runs-on: ubuntu-latest
+    services:
+      mongo:
+        image: mongo:7
+        ports: ["27017:27017"]
+        options: >-
+          --health-cmd "mongosh --quiet --eval 'db.runCommand({ping:1})'"
+          --health-interval 5s --health-timeout 5s --health-retries 20
+    env:
+      MONGODB_TEST_URI: mongodb://127.0.0.1:27017
+      MONGODB_TEST_DB_NAME: ci_test
+    defaults:
+      run:
+        working-directory: HumanSafety-Next
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: HumanSafety-Next/package-lock.json
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm run lint
+      - run: npm test
+      - run: npm run test:integration
+      - run: npm run build
+      # Authorization sweep: seeds a throwaway database, starts the production build and attacks it as another user.
+      - name: Security sweep (IDOR)
+        env:
+          MONGODB_URI: mongodb://127.0.0.1:27017
+          MONGODB_DB_NAME: ci_idor_test
+          NEXT_PUBLIC_APP_URL: https://hs.test.local
+          SESSION_SECRET: ci-session-secret-ci-session-secret-1234
+          MFA_ENCRYPTION_KEY: ci-mfa-encryption-key-ci-mfa-key-1234
+          OTP_HASH_SECRET: ci-otp-hash-secret-ci-otp-hash-1234
+        run: |
+          npx tsx scripts/security/seed-idor.ts /tmp/idor-seed.json
+          npx next start -p 3101 > /tmp/next.log 2>&1 &
+          for i in $(seq 1 30); do curl -sf http://localhost:3101/api/v1/health/ready >/dev/null && break; sleep 1; done
+          node scripts/security/idor-sweep.mjs http://localhost:3101 /tmp/idor-seed.json
+      # Only what ships to production gates the build. Dev-tool advisories are reviewed in docs/SECURITY.md.
+      - run: npm audit --omit=dev --audit-level=high
+
+  mobile:
+    name: Mobile (Expo)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: HumanSafety-Mobile
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: HumanSafety-Mobile/package-lock.json
+      - run: npm ci
+      - run: npm run verify
+      - run: npm run bundle:android
+
+  browser:
+    name: Browser tests
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: HumanSafety-Next
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: HumanSafety-Next/package-lock.json
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:e2e
+
+  secrets:
+    name: Secret scan
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

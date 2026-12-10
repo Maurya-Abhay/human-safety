@@ -1,3 +1,4 @@
+import { logServerError } from "@/lib/diagnostics";
 import "server-only";
 import { isValidObjectId, type Model } from "mongoose";
 import type { NextRequest } from "next/server";
@@ -14,7 +15,7 @@ export function route<P = Record<string, never>>(handler: Handler<P>): Handler<P
       return await handler(request, context);
     } catch (error) {
       if (error instanceof HttpError) return failure(error.code, error.message, error.status, error.details);
-      console.error("API error", error instanceof Error ? error.name : "unknown");
+      logServerError("api", error, { path: request.nextUrl.pathname, method: request.method });
       return failure("INTERNAL_ERROR", "Something went wrong. Please try again.", 500);
     }
   };

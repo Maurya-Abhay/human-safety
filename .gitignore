@@ -1,0 +1,27 @@
+# dependencies / builds
+node_modules/
+.next/
+dist/
+.expo/
+coverage/
+*.tsbuildinfo
+
+# secrets and local config (only *.example files are committed)
+.env
+.env.*
+!.env.example
+google-services.json
+GoogleService-Info.plist
+*.pem
+*.key
+*.p8
+*.p12
+*.jks
+*.mobileprovision
+
+# OS / editor / logs
+.DS_Store
+Thumbs.db
+*.log
+.vscode/
+.idea/

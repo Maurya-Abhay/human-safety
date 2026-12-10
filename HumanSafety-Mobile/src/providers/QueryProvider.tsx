@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from "react";
+import { AppState, Platform, type AppStateStatus } from "react-native";
 import NetInfo from "@react-native-community/netinfo";
-import { QueryClient, QueryClientProvider, onlineManager } from "@tanstack/react-query";
+import { QueryClient, QueryClientProvider, focusManager, onlineManager } from "@tanstack/react-query";
 import { isApiError } from "@/api/errors";
 
 export function createQueryClient() {
@@ -30,6 +31,14 @@ export function QueryProvider({ children }: { children: React.ReactNode }) {
       onlineManager.setOnline(s.isConnected !== false);
     });
     return () => unsub();
+  }, []);
+
+  // React Native has no window focus: without this, every refetchInterval keeps polling while the app is in the
+  // background (battery, mobile data and server load). Polling now pauses in the background and resumes in the foreground.
+  useEffect(() => {
+    if (Platform.OS === "web") return;
+    const sub = AppState.addEventListener("change", (status: AppStateStatus) => focusManager.setFocused(status === "active"));
+    return () => sub.remove();
   }, []);
 
   return <QueryClientProvider client={client}>{children}</QueryClientProvider>;

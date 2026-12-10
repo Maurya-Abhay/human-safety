@@ -1,3 +1,4 @@
+import { logServerError } from "@/lib/diagnostics";
 import QRCode from "qrcode";
 import { failure, success } from "@/lib/http";
 import { getAppRelease } from "@/server/app-release";
@@ -20,7 +21,7 @@ export async function GET() {
     response.headers.set("Cache-Control", "no-store");
     return response;
   } catch (error) {
-    console.error("Public app release lookup failed", error instanceof Error ? error.name : "unknown");
+    logServerError("db.public-app-release", error);
     return failure("APP_RELEASE_UNAVAILABLE", "App download details are temporarily unavailable.", 503);
   }
 }

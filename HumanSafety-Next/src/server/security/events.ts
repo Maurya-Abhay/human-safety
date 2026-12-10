@@ -1,3 +1,4 @@
+import { logServerError } from "@/lib/diagnostics";
 import "server-only";
 import type { NextRequest } from "next/server";
 import { fingerprint } from "@/server/security/fingerprint";
@@ -25,6 +26,6 @@ export async function recordSecurityEvent(
       metadata: { ...(options.email ? { emailFingerprint: fingerprint(options.email.toLowerCase()) } : {}), userAgent: request.headers.get("user-agent")?.slice(0, 160), ...(options.metadata ?? {}) },
     });
   } catch (error) {
-    console.error("Security event not recorded", error instanceof Error ? error.name : "unknown");
+    logServerError("security-event", error);
   }
 }

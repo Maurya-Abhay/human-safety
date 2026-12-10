@@ -14,7 +14,6 @@ import {
   LockKeyhole,
   MapPin,
   MessageCircle,
-  Phone,
   RefreshCw,
   ShieldCheck,
   Smartphone,
@@ -23,7 +22,6 @@ import {
   Workflow,
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
-import { PageHero } from "@/components/public/PageHero";
 
 export const metadata: Metadata = {
   title: "How HumanSafety Works",

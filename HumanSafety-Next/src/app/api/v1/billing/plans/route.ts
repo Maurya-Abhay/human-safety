@@ -1,3 +1,4 @@
+import { logServerError } from "@/lib/diagnostics";
 import { connectDb } from "@/server/db/mongoose";
 import { SubscriptionPlan } from "@/server/db/models";
 import { success, failure } from "@/lib/http";
@@ -14,7 +15,7 @@ export async function GET() {
       vipPricingConfigured: plans.some((plan) => plan.name.toLowerCase().includes("vip") && plan.active && plan.billingInterval !== "pending"),
     });
   } catch (error) {
-    console.error("Public pricing lookup failed", error instanceof Error ? error.name : "unknown");
+    logServerError("db.public-pricing", error);
     return failure("PLANS_UNAVAILABLE", "Pricing information is temporarily unavailable.", 503);
   }
 }

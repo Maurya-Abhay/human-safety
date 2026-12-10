@@ -11,7 +11,6 @@ import {
   CreditCard,
   LockKeyhole,
   ShieldCheck,
-  Users,
 } from "lucide-react";
 
 import { PageHero } from "@/components/public/PageHero";
@@ -169,9 +168,6 @@ const sectionTitleClass =
 const mutedTextClass =
   "text-xs leading-relaxed text-slate-600 dark:text-slate-400 sm:text-[13.5px]";
 
-const cardClass =
-  "rounded-xl border border-slate-200/90 bg-white dark:border-slate-800 dark:bg-slate-900/70";
-
 // -----------------------------------------------------------------------------
 // Reusable components
 // -----------------------------------------------------------------------------
@@ -193,26 +189,6 @@ function IconTile({
       className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-lg ${variantClass}`}
     >
       <Icon className="h-[18px] w-[18px]" aria-hidden="true" />
-    </div>
-  );
-}
-
-function SectionHeading({
-  eyebrow,
-  title,
-  description,
-}: {
-  eyebrow: string;
-  title: string;
-  description?: string;
-}) {
-  return (
-    <div className="max-w-2xl">
-      <p className={eyebrowClass}>{eyebrow}</p>
-
-      <h2 className={`mt-2 ${sectionTitleClass}`}>{title}</h2>
-
-      {description && <p className={`mt-2 ${mutedTextClass}`}>{description}</p>}
     </div>
   );
 }

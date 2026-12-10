@@ -1,0 +1,46 @@
+# Calls the backend's scheduled jobs from GitHub Actions, for deployments where Vercel cron is limited to once a day
+# (Hobby plan). The safety-critical jobs (SOS escalation, crash/fall deadline safety-net, notification outbox,
+# check-in reminders) need to run every few minutes. GitHub's minimum schedule is 5 minutes and runs can be delayed
+# under load; for a hard guarantee use a paid Vercel plan or a 1-minute external scheduler (see docs/DEPLOYMENT.md).
+#
+# Required repository secrets:  APP_URL (https://your-domain, no trailing slash)  and  CRON_SECRET (same as the backend).
+# Every job is single-flight on the server (JobLock), so overlapping with vercel.json crons is safe.
+name: Scheduled jobs
+
+on:
+  schedule:
+    - cron: "*/5 * * * *"   # frequent safety jobs
+    - cron: "17 * * * *"    # hourly
+    - cron: "40 2 * * *"    # daily
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Call jobs
+        env:
+          APP_URL: ${{ secrets.APP_URL }}
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+          SCHEDULE: ${{ github.event.schedule }}
+        run: |
+          set -u
+          if [ -z "${APP_URL:-}" ] || [ -z "${CRON_SECRET:-}" ]; then
+            echo "APP_URL / CRON_SECRET secrets are not set; skipping."; exit 0
+          fi
+          case "$SCHEDULE" in
+            "17 * * * *")  JOBS="reconcile-payments" ;;
+            "40 2 * * *")  JOBS="expire-sessions-and-tokens purge-expired-data" ;;
+            *)             JOBS="process-emergency-escalations process-device-events process-notification-outbox check-in-scheduler" ;;
+          esac
+          fail=0
+          for job in $JOBS; do
+            code=$(curl -sS -o /dev/null -w "%{http_code}" --max-time 60 --retry 2 --retry-delay 3 \
+              -H "Authorization: Bearer ${CRON_SECRET}" "${APP_URL}/api/v1/jobs/${job}") || code=000
+            echo "${job}: HTTP ${code}"
+            case "$code" in 2*) ;; *) fail=1 ;; esac
+          done
+          exit $fail

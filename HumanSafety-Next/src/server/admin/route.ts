@@ -1,3 +1,4 @@
+import { logServerError } from "@/lib/diagnostics";
 import "server-only";
 import { randomUUID } from "node:crypto";
 import type { NextRequest } from "next/server";
@@ -30,6 +31,6 @@ export async function adminContext(request: NextRequest): Promise<AdminContext> 
 
 export function adminFailure(error: unknown) {
   if (error instanceof HttpError) return failure(error.code, error.message, error.status);
-  console.error("Admin API error", error instanceof Error ? error.name : "unknown");
+  logServerError("admin-api", error);
   return failure("INTERNAL_ERROR", "Something went wrong. Please try again.", 500);
 }
