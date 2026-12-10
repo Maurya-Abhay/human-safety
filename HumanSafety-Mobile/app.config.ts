@@ -14,9 +14,14 @@ const googleServicesFile = process.env.GOOGLE_SERVICES_JSON ?? "./google-service
 
 const config: ExpoConfig = {
   name: "HumanSafety",
-  slug: "humansafety",
+  owner: "abhay233004",
+  slug: "humansafety-app",
   scheme: SCHEME,
   version: "1.0.0",
+  runtimeVersion: { policy: "appVersion" },
+  updates: {
+    url: "https://u.expo.dev/394de08b-bc17-4e7f-a109-6602e55a1a00",
+  },
   orientation: "portrait",
   icon: "./assets/icon.png",
   userInterfaceStyle: "automatic",
@@ -100,6 +105,9 @@ const config: ExpoConfig = {
   experiments: { typedRoutes: true },
   extra: {
     apiBaseUrl: process.env.EXPO_PUBLIC_API_BASE_URL ?? "",
+    eas: {
+      projectId: "394de08b-bc17-4e7f-a109-6602e55a1a00",
+    },
   },
 };
 

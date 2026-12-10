@@ -1,52 +1,206 @@
-# HumanSafety Mobile (Android + iOS)
 
-One React Native app (Expo SDK 58, React Native 0.88, React 19.3, TypeScript 6, Expo Router) with two role-based experiences:
-**Individual / Family** and **Organization Staff**. It talks only to the existing HumanSafety Next.js backend (`/api/v1`).
-Read **`docs/API_AUDIT.md` first**: it lists what the backend supports, and the exact gaps the app does *not* paper over.
+# 🛡️ HumanSafety Mobile
 
-## Run
-```bash
-cp .env.example .env        # set EXPO_PUBLIC_API_BASE_URL to your backend ORIGIN (HTTPS)
-npm install
-npm run verify              # typecheck + lint + tests
-npx expo start              # Expo Go runs core screens; volume-button SOS and push/location need a dev build
+**Personal Safety & Emergency Response Application for Android and iOS**
+
+HumanSafety Mobile is a cross-platform mobile application built using React Native, Expo, and TypeScript. It provides emergency SOS, family safety, location sharing, trusted contacts, and organization-based emergency management.
+
+## 🚀 Tech Stack
+
+- React Native 0.88
+- Expo SDK 58
+- React 19.3
+- TypeScript 6
+- Expo Router
+- Expo SecureStore
+- Existing HumanSafety Next.js Backend
+- REST API (`/api/v1`)
+
+## 👥 User Experiences
+
+### 👨‍👩‍👧 Individual / Family
+
+- 🆘 Hold-to-send Emergency SOS
+- 📍 Foreground location sharing
+- 👥 Trusted contacts and email invitations
+- 🛡️ Protection mode
+- 📳 Volume-button and shake SOS
+- 🚨 Optional crash and fall detection
+- 👤 Profile and photo management
+- 🔔 Incoming emergency alerts
+
+### 🏢 Organization Staff
+
+- Organization workspace selection
+- Server-verified memberships
+- Organization dashboard
+- Incoming emergency alerts
+- Authorized emergency management
+- Backend-controlled access permissions
+
+## 🔐 Security & Privacy
+
+- Single phone and password authentication.
+- Access tokens stored in memory only.
+- Rotating refresh tokens stored using Expo SecureStore.
+- Single-flight token refresh.
+- Backend-controlled authorization.
+- Idempotency keys for SOS and help requests.
+- Memory-only query cache.
+- Cache cleared on logout and workspace switching.
+- HTTPS communication.
+- No address-book access.
+- No analytics SDK.
+- No background location tracking.
+
+## 📁 Project Structure
+
+```text
+HumanSafety-Mobile/
+├── docs/
+│   └── API_AUDIT.md
+├── src/
+│   ├── app/
+│   │   ├── (auth)/
+│   │   ├── (user)/
+│   │   └── (organization)/
+│   ├── api/
+│   ├── components/
+│   │   └── ui/
+│   ├── features/
+│   ├── safety/
+│   ├── localization/
+│   └── theme/
+├── tests/
+├── assets/
+├── .env.example
+├── app.json
+├── eas.json
+└── package.json
 ```
-Native builds: `npx eas build -p android --profile preview` / `-p ios --profile preview` (needs your Expo account, Apple/Google
-credentials, `APP_ID`, and for Android push a `google-services.json` via `GOOGLE_SERVICES_JSON`). Replace the
-`REPLACE-WITH-*` URLs in `eas.json`. Custom Android builds need a restricted Google Maps key supplied as
-`GOOGLE_MAPS_API_KEY`; iOS Google Maps can use `IOS_GOOGLE_MAPS_API_KEY`.
 
-Trusted-contact email invitations and SOS email updates require the backend's Resend configuration
-(`EMAIL_PROVIDER=resend`, `RESEND_API_KEY`, `RESEND_FROM_EMAIL`) and a public HTTPS `NEXT_PUBLIC_APP_URL`.
-Recipients must accept the emailed invitation before SOS details can be emailed to them.
+## ⚙️ Installation
 
-Profile photos are JPEG, PNG or WebP images up to 4 MB. The backend uploads them to ImageKit using the server-only
-`IMAGEKIT_PRIVATE_KEY` and `IMAGEKIT_URL_ENDPOINT`; mobile clients read the photo through the authenticated profile API.
+```bash
+git clone YOUR_REPOSITORY_URL
+cd HumanSafety-Mobile
+npm install
+```
 
-## How it works
-* **One login.** Phone + password (`POST /auth/login`) for everyone. After sign-in the app calls `GET /org/memberships`;
-  the *server* decides which workspaces exist. Organization staff pick an org (if several); an unverified org shows a blocked
-  state. Local role strings are never trusted for access. The server re-checks every call.
-* **Tokens.** Access token in memory only; rotating refresh token in the OS keystore (`expo-secure-store`). Refresh is single-flight
-  (reuse of a refresh token revokes the session). A network failure never signs the user out. Requests send no cookies.
-* **Safety-critical writes** (SOS, help requests) use a per-intent `Idempotency-Key`; an unknown outcome is shown as "not confirmed",
-  never as sent or failed, and retry reuses the same key.
-* **Location** is foreground-only (no background permission, no foreground service). Incoming family/SOS shares show an in-app map and refresh while tracking is enabled; sharing stops when the app leaves the screen and the UI says so.
-* **Privacy.** Query cache is memory-only and cleared on logout/workspace switch. No address-book access. No analytics SDK.
+## 🔧 Environment Configuration
 
-## Layout
-`src/app` routes (`(auth)`, `(user)`, `(organization)`) · `src/api` (endpoint map, client, typed services) · `src/features` ·
-`src/components/ui` · `src/localization` (typed keys; EN complete, HI core journeys) · `src/theme` · `tests`.
+Copy the example environment file:
 
-## Scripts
-`typecheck` · `lint` · `test` · `routes:snapshot <backend-dir>` (regenerate the backend route snapshot) · `assets` (regenerate icons) ·
-`bundle:android` / `bundle:ios` (JS bundle export) · `doctor`.
+```bash
+cp .env.example .env
+```
 
-## Not verifiable in CI/sandbox (do these on your side)
-Real-device push (FCM), SMS delivery, store builds/signing, TestFlight/Play internal testing, TalkBack/VoiceOver walk-through,
-Hindi copy review by a native speaker, and a run against your *staging* backend with real data.
+Configure your backend URL:
 
+```env
+EXPO_PUBLIC_API_BASE_URL=https://your-backend-domain.com
+```
 
-## Safety features (this version)
+Use your actual HTTPS backend origin.
 
-Hold-to-send SOS with a cancellable countdown and offline outbox, volume-button and shake SOS, crash and fall detection with automatic alert (opt-in), protection mode (foreground service), automatic SOS to organizations the person allowed, incoming alerts for contacts, VIP entitlements. Code lives in `src/safety/`; screens in `src/app/(user)/safety/` and `src/app/(user)/sos/`. See `../SETUP_AND_HANDOFF.md` for setup and for what still needs a real phone.
+## ▶️ Run Application
+
+```bash
+npm run verify
+npx expo start
+```
+
+Expo Go supports core application screens. Native SOS triggers and push/location capabilities require a development build.
+
+## 📱 Android Build
+
+```bash
+npx eas build -p android --profile preview
+```
+
+## 🍎 iOS Build
+
+```bash
+npx eas build -p ios --profile preview
+```
+
+Both builds require an Expo account and the appropriate platform credentials and configuration.
+
+## 📧 Email Configuration
+
+Trusted-contact invitations and SOS email updates require backend Resend configuration.
+
+```env
+EMAIL_PROVIDER=resend
+RESEND_API_KEY=your_resend_api_key
+RESEND_FROM_EMAIL=your_verified_sender_email
+NEXT_PUBLIC_APP_URL=https://your-public-app-domain.com
+```
+
+Recipients must accept their trusted-contact invitation before SOS details can be emailed to them.
+
+## 🧪 Available Scripts
+
+| Command | Description |
+|---|---|
+| `npm run verify` | Typecheck, lint and tests |
+| `npm run typecheck` | TypeScript validation |
+| `npm run lint` | Code quality checks |
+| `npm run test` | Automated tests |
+| `npm run doctor` | Expo diagnostics |
+| `npm run assets` | Regenerate assets |
+| `npm run bundle:android` | Android JS bundle |
+| `npm run bundle:ios` | iOS JS bundle |
+| `npm run routes:snapshot` | Backend route snapshot |
+
+## 🌐 Localization
+
+- 🇬🇧 English – Complete
+- 🇮🇳 Hindi – Core journeys
+
+## 🛡️ Safety & Reliability
+
+- Cancellable SOS countdown.
+- Offline SOS outbox.
+- Idempotent safety-critical requests.
+- Unknown request outcomes displayed as `Not Confirmed`.
+- Retries reuse the original idempotency key.
+- Foreground-only location sharing.
+- Optional device-based safety detection.
+
+## ⚠️ Important Development Rules
+
+1. Read `docs/API_AUDIT.md` before implementing API integrations.
+2. Use only existing backend-supported endpoints.
+3. Never create unsupported API functionality.
+4. Never trust frontend role permissions.
+5. Never simulate successful SOS delivery.
+6. Never expose server-side credentials in mobile code.
+7. Never implement background location tracking.
+8. Test safety-critical functionality on physical devices.
+
+## 🧪 Real Device Testing
+
+The following require external or physical-device testing:
+
+- FCM push notification delivery.
+- SMS delivery.
+- Volume-button SOS.
+- Shake SOS.
+- Crash and fall detection.
+- Foreground location.
+- TalkBack and VoiceOver.
+- Android and iOS signing.
+- TestFlight and Google Play internal testing.
+- Hindi translation review.
+- Staging backend integration.
+
+## 🎯 Project Goal
+
+Deliver a secure, accessible, reliable and professional mobile safety application for individuals, families and organization staff.
+
+**One App. Two Experiences. One Trusted Backend.**
+
+---
+
+**HumanSafety Mobile** | Android + iOS | React Native + Expo

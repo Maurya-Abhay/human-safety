@@ -1,74 +1,255 @@
-# Security and performance review
 
-Review date: 2026-12-10. Scope: both projects, static review of all API routes, black-box probing of a production build, and
-tests against a **real MongoDB 8** (integration tests, authorization sweep, backup/restore round trip). **Not** covered
-(no provider accounts or devices): provider delivery, load testing, device behavior, third-party penetration testing.
+# 🔐 HumanSafety Security Guide
 
-## What was verified
+This document describes the authentication, authorization, privacy, consent, webhook security, rate limiting, and secret-management practices used across HumanSafety.
 
-| Area | Result |
+> [!IMPORTANT]
+> **Safety Boundary:** HumanSafety is NOT an emergency-dispatch service. Security controls protect accounts, user consent, sensitive data, and notification integrity. They do not guarantee emergency rescue or dispatch.
+
+## 1. 🔑 Authentication & Access Control
+
+HumanSafety uses separate authentication and authorization controls for mobile users, organization members, Admin staff, scheduled jobs, and webhooks.
+
+### 📱 Mobile User Authentication
+
+- Access token lifetime: 15 minutes.
+- Refresh token lifetime: 30 days.
+- Access tokens use `Bearer` authentication.
+- Refresh tokens are single-use and rotate on refresh.
+- Refresh-token replay revokes the entire device session family.
+- Mobile refresh tokens are stored using secure device storage.
+
+### 🏢 Organization Authorization
+
+Organization endpoints:
+
+```text
+/api/v1/org/{organizationId}/...
+```
+
+Requirements:
+
+- Authenticated user.
+- Active `OrganizationMember` record.
+- Authorized `admin` or `operator` role.
+- Verified organization status.
+- Backend-controlled permission checks.
+
+Unknown or unauthorized organizations return `404` to prevent resource enumeration.
+
+### 🖥️ Admin Console Security
+
+- Email and password authentication.
+- HTTP-only session cookies.
+- Origin validation.
+- MFA where required.
+- Four role templates: Administrator, Support, Organization Reviewer, Moderator.
+- Default-deny permission checks.
+- Minimum 5-character reason for destructive actions.
+
+### ⚙️ Jobs & Webhooks
+
+- Scheduled jobs require `Authorization: Bearer $CRON_SECRET`.
+- Compare cron secrets in constant time.
+- Webhooks require provider signature verification.
+- Validate signatures before applying state changes.
+- Public endpoints remain rate-limited.
+
+## 2. 🛡️ CSRF, Rate Limiting & Validation
+
+### CSRF / Origin Protection
+
+- Cookie-authenticated mutations must include an allowed `Origin`.
+- Origin validation is enforced through `src/proxy.ts`.
+- Bearer-token and webhook authentication follow their respective security rules.
+
+### Rate Limiting
+
+- 60-second sliding-window rate limits.
+- Upstash Redis as the primary rate-limiting service.
+- MongoDB fallback where configured.
+- Fail closed in production if rate limiting is unavailable.
+- Stricter per-IP and per-account login limits.
+
+### Login Protection
+
+- Identical error responses for unknown accounts and incorrect passwords.
+- Constant-time decoy checks.
+- Protection against account enumeration.
+
+### Input Validation
+
+- Validate requests using Zod.
+- Strictly validate resource identifiers.
+- Return `404` for malformed resource IDs where specified.
+- Require `Idempotency-Key` for protected mutations.
+- Return `409` when an idempotency key is reused with different content.
+- Never echo submitted sensitive values in validation errors.
+
+## 3. 🔒 Privacy, Consent & Data Protection
+
+### Explicit Consent
+
+Require recorded consent before:
+
+- Location sharing.
+- Family alerts and journeys.
+- Crash/fall automatic SOS.
+- Organization assistance requests.
+- Peer-support matching.
+- Medical-detail sharing.
+
+Organization data scopes include:
+
+- `identity`
+- `location`
+- Consented medical details after case acceptance only.
+
+Withdrawn consent must prevent further unauthorized access.
+
+### 📍 Location Privacy
+
+| Requirement | Standard | VIP |
+|---|---:|---:|
+| Maximum sharing duration | 24 hours | 72 hours |
+| Approximate location precision | ~1 km | ~1 km |
+
+Additional protections:
+
+- Only authorized recipients can access shared locations.
+- Expired or stopped shares cannot be accessed.
+- Withdrawn consent blocks further access.
+- Recipient reads are recorded in an owner-readable access log.
+- Active SOS updates store only the latest position.
+- No continuous location tracking history.
+
+### Sensitive Data Redaction
+
+APIs must never expose:
+
+- Password hashes.
+- Token hashes.
+- Encrypted phone numbers.
+- Push notification tokens.
+
+Admin Console must not expose:
+
+- User location coordinates.
+- Continuous location history.
+- Free-text emergency notes.
+
+Organization views must follow approved data scopes and must not expose unauthorized medical details or coordinates.
+
+## 4. 🔗 Webhook Security & Integrity
+
+All provider webhooks must be authenticated, verified, and protected against replay attacks.
+
+### 💳 Razorpay
+
+- Verify `HMAC-SHA256` using `RAZORPAY_WEBHOOK_SECRET`.
+- Read the exact raw request body before parsing.
+- Validate `x-razorpay-signature`.
+- Compare signatures in constant time.
+- Deduplicate events using `x-razorpay-event-id` or payload hash.
+- Prevent duplicate payment and entitlement updates.
+
+### 📞 Twilio
+
+- Validate `x-twilio-signature`.
+- Verify signatures against the full request URL and sorted form parameters.
+- Reject invalid signatures before processing events.
+
+### 📧 Resend / Svix
+
+Validate:
+
+- `svix-id`
+- `svix-timestamp`
+- `svix-signature`
+
+Use the provider-defined signing format and reject stale timestamps.
+
+### ⚙️ Background Job Protection
+
+- Use `JobLock` for single-flight execution.
+- Prevent overlapping job processing.
+- Skip duplicate concurrent executions safely.
+- Record execution status and errors.
+
+Expected overlap response:
+
+```json
+{
+  "skipped": "already-running"
+}
+```
+
+## 5. 🔑 Secrets & Key Management
+
+The following secrets must be unique, high-entropy values of at least 32 characters.
+
+```env
+SESSION_SECRET=
+MFA_ENCRYPTION_KEY=
+OTP_HASH_SECRET=
+CRON_SECRET=
+MONGODB_URI=
+RAZORPAY_WEBHOOK_SECRET=
+```
+
+### Secret Management Rules
+
+- Keep secrets in server-side environment variables.
+- Never commit credentials to Git.
+- Never expose private keys in mobile or public bundles.
+- Use a secure password manager.
+- Maintain a protected recovery procedure.
+- Keep `DEV_FIXED_OTP` unset in production.
+- Rotate compromised credentials immediately.
+
+### Key Rotation Impact
+
+| Secret | Rotation Impact |
 |---|---|
-| Hard-coded secrets | None found (pattern scan of the whole tree; `.env*` ignored, only `*.example` committed). |
-| Security headers | HSTS (preload), `nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy`, `Permissions-Policy`, CSP on every page; Admin pages get a per-request nonce CSP + `no-store`. `X-Powered-By` removed. |
-| CSRF | Cross-origin or cookie-without-Origin mutations → 403 (probed). Native Bearer clients unaffected. |
-| Auth | Every route uses `userContext` / admin / org context, a cron secret (timing-safe), or a provider signature (Razorpay HMAC, Twilio HMAC). 37 routes without a context helper were reviewed individually: login/OTP/reset, public read endpoints, health, jobs. |
-| Cron endpoints | 401 without or with a wrong secret (probed). |
-| Rate limiting | Auth, OTP, contact, directory, geocode, application and public-token routes limited; fails **closed** in production if Redis is missing. Authenticated writes are limited per user. |
-| Input handling | Zod validation on bodies; ObjectId validation on params; regex search input is escaped; error responses never leak internals (`INTERNAL_ERROR` envelope). |
-| Mobile | Refresh token only in OS keystore, `allowBackup: false`, no microphone / background-location / storage permissions, no `console.log`. |
-| Authorization (IDOR) | `npm run security:seed` + `security:sweep` (also in CI): 77 endpoints, 86 attempts as another user / non-owner family member / anonymous: **0 succeeded, 0 leaked the owner's data, no record changed, owner positive controls all passed**, and a foreign record answers exactly like a non-existent one (no existence oracle). |
-| Real database | Integration tests: every index builds on an empty database, unique constraints enforced, MongoDB rate limiter is atomic under 40 parallel calls. |
-| Backup | Encrypted dump, checksum, restore into a new database: identical documents and indexes; wrong passphrase / corruption rejected. |
-| Tests | Backend unit + 8 integration tests, mobile 115 tests, 0 type errors, 0 lint warnings in both (counts in the CI log). |
+| `SESSION_SECRET` | Invalidates active sessions |
+| `MFA_ENCRYPTION_KEY` | Existing encrypted MFA secrets become unreadable |
+| Database credentials | Requires updating `MONGODB_URI` and redeployment |
+| `OTP_HASH_SECRET` | Requires reviewing OTP verification compatibility |
+| `CRON_SECRET` | Requires updating scheduled job credentials |
 
-## Changes made in this review
+**Important:** If `MFA_ENCRYPTION_KEY` is compromised, treat stored MFA secrets as exposed and require affected users and administrators to re-enroll MFA.
 
-1. **Anonymous requests no longer touch the database.** `userContext`/`getSession` connected to MongoDB *before* checking
-   for a token, so token-less floods cost a DB connection and returned 500 if the DB was down. They now return 401 first.
-2. **Public static endpoints are CDN-cacheable** (`config`, `faq`, `pricing`, `plans`, `maintenance`, `app-release`,
-   `organization-categories`); previously every response was `no-store` and the maintenance banner queried MongoDB on every
-   public page view. Credentialed requests and everything else stay `no-store` (covered by `tests/unit/proxy-cache.test.ts`).
-3. **~1 MB (gzip) removed from `/organizations`.** `pdfmake` + fonts are now loaded only when "download PDF" is clicked.
-4. **Mobile polling stops in the background.** React Query's focus manager was not wired to `AppState`, so every
-   `refetchInterval` kept polling with the app backgrounded (battery, data, server load).
-5. CI moved to the repository root (it was inside `HumanSafety-Next/.github`, which GitHub ignores) and now covers mobile,
-   browser tests and secret scanning; `npm audit` gates production dependencies only.
-6. `API.md` / `STATUS.md` / `REQUIREMENTS.md` moved to `docs/` earlier but scripts/tests still pointed at the old path
-   (`api-docs` test failed); repaired. `typecheck` now runs `next typegen` first so a fresh clone passes.
-7. Removed 11 unused imports/dead constants, build artifacts (`tsconfig.tsbuildinfo`), added a root `.gitignore`.
-8. Added `scheduled-jobs.yml` (see DEPLOYMENT.md §3).
+## 6. 💾 Backup & Recovery Security
 
-## Second round (production-readiness)
+- Maintain MongoDB Atlas backups.
+- Store encrypted database backups off-host.
+- Keep backups outside public repositories and deployment artifacts.
+- Store secret backups securely.
+- Maintain a protected recovery note.
+- Perform periodic restore drills.
+- Verify backup integrity before restoration.
+- Restrict backup access to authorized personnel.
 
-9. **The "only static pages work / services unavailable" outage.** With `CRON_SECRET` or Upstash missing, every database
-   request returned HTTP 500 and nothing was logged (errors were logged as just `"Error"`, some swallowed by `catch {}`).
-   Now: only `MONGODB_URI`, the three secrets and an https app URL are blocking; everything else is a warning; rate
-   limiting falls back to MongoDB; env values are normalised and one bad value can no longer crash the app at import;
-   every failure is logged as one JSON line with `scope`, `cause` and a fix `hint`; `/api/v1/health/ready` (with the
-   cron bearer token) and `npm run doctor` name the exact problem; the maintenance banner no longer shows a false
-   "service unavailable".
-10. **Indexes were never built on Vercel** (`autoIndex` is off in production and nothing ran `migrate`): slow queries, and
-    unique constraints (one account per phone, single-run job lock) were not enforced. They are now built automatically,
-    once per schema version.
-11. **Two unique indexes never existed** (peer-support one-active-request, refund one-open-per-payment) because of an index
-    name clash with a field-level index. Fixed with explicit names and covered by a real-database test.
-12. CSRF origin check now uses one resolver that knows the Vercel project domains and `EXTRA_ALLOWED_ORIGINS`, so a missing
-    `NEXT_PUBLIC_APP_URL` can no longer make every browser sign-in fail with 403.
-13. Optional operator alerts (`ERROR_WEBHOOK_URL`), `instrumentation.ts` error hook, backup/restore scripts and runbook.
+## 7. ✅ Security Checklist
 
-## Residual risks and decisions for the owner
+- [ ] Mobile token rotation verified.
+- [ ] Refresh-token replay protection tested.
+- [ ] Organization membership authorization verified.
+- [ ] Admin permissions and MFA reviewed.
+- [ ] CSRF and Origin protection enabled.
+- [ ] Rate limiting operational.
+- [ ] Zod validation implemented.
+- [ ] Idempotency checks tested.
+- [ ] Sensitive API fields redacted.
+- [ ] Consent enforcement verified.
+- [ ] Webhook signatures validated.
+- [ ] Replay protection enabled.
+- [ ] Production secrets secured.
+- [ ] Database backups protected.
+- [ ] Restore procedures tested.
 
-- **Cron frequency** is the biggest operational risk: see DEPLOYMENT.md §3.
-- **Public-page CSP allows `'unsafe-inline'` scripts.** Required for static, CDN-cached pages (a nonce forces dynamic
-  rendering). Acceptable because those pages have no accounts or user content; Admin and API use strict policies.
-- **Dependency advisories.** Backend production dependencies: 0. Backend `npm audit` (including dev): `vitest`/`tinypool`
-  chain, development only, never shipped. Mobile: 23 moderate advisories (`minimatch`, `glob` via Jest/Expo build tooling),
-  not part of the app bundle. Do **not** run `npm audit fix --force` on mobile: it proposes downgrading Expo to SDK 52.
-  Re-check after each Expo SDK upgrade.
-- **Unauthenticated regex on `contactPhone`** (organization applications) is a collection scan; fine at current volume,
-  add a normalized phone field + index if the collection grows large.
-- **Not verified here:** provider delivery (SMS, push, email, payments, antivirus), crash/fall calibration, iOS push, store-policy
-  review, load test, an external penetration test. Run `npm run test:load:local` and the real-device list in SETUP_AND_HANDOFF.md.
-- **Rate-limit fallback** (MongoDB fixed window) allows a short burst up to 2x at a window boundary and costs one database write
-  per limited request; configure Upstash for higher traffic.
-- **Sweep coverage** is the user-owned routes listed in `scripts/security/idor-sweep.mjs`; add new owned resources to it.
+---
+
+**HumanSafety Security** | Authentication • Privacy • Integrity • Protection
+
+*Security protects the platform and its users. HumanSafety does not replace official emergency services or guarantee emergency rescue or dispatch.*

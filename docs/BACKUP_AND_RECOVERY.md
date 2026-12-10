@@ -1,81 +1,163 @@
-# Backup and recovery
 
-A backup that has never been restored is a hope, not a backup. Do the restore drill (§4) once before launch and after
-every major change.
+# 💾 HumanSafety Backup & Recovery
 
-## What must be protected
+This guide covers database backups, encrypted storage, restore procedures, and disaster recovery for HumanSafety.
 
-| Data | Where | Backup |
-|---|---|---|
-| Database (users, SOS history, contacts, billing) | MongoDB Atlas | §1 and §2 |
-| Uploaded files (documents, photos) | Vercel Blob | §3 |
-| Secrets (`SESSION_SECRET`, `MFA_ENCRYPTION_KEY`, `OTP_HASH_SECRET`, provider keys) | Vercel env | Password manager + printed copy of the recovery steps. **Losing `MFA_ENCRYPTION_KEY` makes stored MFA secrets unreadable; changing `SESSION_SECRET` signs everybody out.** |
-| Source code | Git | Remote repository |
+> [!IMPORTANT]
+> HumanSafety is NOT an emergency-dispatch service. Backup and recovery systems protect platform data and availability but do not guarantee emergency rescue or dispatch.
 
-## 1. Primary: Atlas Continuous Cloud Backup (recommended)
+## 1. 🗄️ What Must Be Backed Up?
 
-1. Use a dedicated tier (M10 or higher). The free M0/Flex tiers are not suitable for production data.
-2. Atlas → Cluster → **Backup** → enable *Continuous Cloud Backup* (point-in-time restore). Set the retention you need
-   (7 days minimum; 30 recommended).
-3. Add a second copy of the data under your control (§2) so a compromised Atlas account does not take the backups with it.
-
-## 2. Secondary: encrypted dump you control
-
-```bash
-# needs MongoDB Database Tools (mongodump) and openssl
-export MONGODB_URI='mongodb+srv://...'          # a user with the "backup" role is enough
-export MONGODB_DB_NAME=humansafety
-export BACKUP_PASSPHRASE='long random passphrase kept in a password manager'
-npm run backup -- ./backups                     # humansafety-<db>-<UTC time>.archive.gz.enc + .sha256, keeps the last 14
-```
-
-The file contains personal data: it is AES-256 encrypted with your passphrase, has a checksum, and must be copied
-**off the database provider and off your laptop** (for example an encrypted bucket with versioning). Do not commit it.
-Schedule it (daily is a good start) from a machine or CI runner that has the tools; GitHub Actions example:
-
-```yaml
-- run: sudo apt-get update && sudo apt-get install -y mongodb-database-tools   # or download from mongodb.com/tools
-- run: ./scripts/backup-db.sh ./backups
-  working-directory: HumanSafety-Next
-  env: { MONGODB_URI: "${{ secrets.BACKUP_MONGODB_URI }}", MONGODB_DB_NAME: humansafety, BACKUP_PASSPHRASE: "${{ secrets.BACKUP_PASSPHRASE }}" }
-# then upload ./backups to your own storage; do NOT use public build artifacts for a database dump
-```
-
-## 3. Uploaded files
-
-Vercel Blob has no point-in-time restore. Periodically list and copy the store to a second bucket (for example a weekly
-`rclone`/S3 sync job), or accept that uploads are re-uploadable and document that decision.
-
-## 4. Restore drill (do this once now)
-
-```bash
-export MONGODB_URI='mongodb+srv://...'               # a scratch cluster or the same cluster
-export BACKUP_PASSPHRASE='...'
-npm run restore -- ./backups/humansafety-humansafety-<time>.archive.gz.enc humansafety humansafety_restore_check
-```
-
-The script verifies the checksum, decrypts, and restores into the **new** database name. It refuses to restore over the
-source name unless you add `--yes`. Then check counts (for example `npm run doctor` against that database) and open the
-app against it (`MONGODB_DB_NAME=humansafety_restore_check`). Tested during the 2026-12 hardening: 64 collections,
-all documents and indexes identical after restore; wrong passphrase and a corrupted file are rejected.
-
-## 5. Disaster scenarios
-
-| Situation | Do this |
+| Resource | Backup Strategy |
 |---|---|
-| Data deleted or corrupted by a bug | Atlas point-in-time restore into a **new** cluster, compare, then switch `MONGODB_URI` (or copy back the affected collections). Do not restore over production blindly. |
-| Atlas outage | Public pages still load (static); sign-in and SOS API do not. The mobile app queues SOS locally and retries. Status: the outage page of your Atlas region; consider a multi-region cluster later. |
-| Database credentials leaked | Atlas → rotate the DB user password → update `MONGODB_URI` in Vercel → redeploy. Check Atlas access logs. |
-| `SESSION_SECRET` leaked | Rotate it and redeploy: all sessions end, users sign in again. |
-| `MFA_ENCRYPTION_KEY` leaked | Treat all MFA secrets as exposed: rotate the key, force admins and users to re-enrol MFA. |
-| Provider down (Twilio/FCM/Resend) | The notification outbox retries; delivery states in the app stay truthful. Switch provider keys in env and redeploy if the outage is long. |
-| Bad deploy | Vercel → Deployments → *Promote* the previous deployment (instant rollback). |
-| Scheduled jobs silently stopped | `npm run doctor -- --url https://your-domain` lists stale jobs. Fix the scheduler (DEPLOYMENT.md §3). |
+| MongoDB Atlas | Continuous Cloud Backup |
+| Uploaded Files | Vercel Blob / Configured Storage Backup |
+| Application Secrets | Secure Password Manager |
+| Source Code | Git Repository |
+| Deployment Configuration | Version-controlled configuration without secrets |
 
-## 6. Monitoring checklist
+## 2. ☁️ MongoDB Atlas Backup
 
-- Uptime monitor (UptimeRobot, Better Stack, ...) on `GET /api/v1/health/ready` every minute; alert on non-200.
-- `ERROR_WEBHOOK_URL` set (alerts on API 5xx, database outage, failed jobs, index failures).
-- Atlas alerts: connections, replication lag, disk, and *backup failed*.
-- Vercel: enable log drain or review `"level":"error"` weekly.
-- Check the Admin Console job status page after every deploy.
+Recommended production configuration:
+
+1. Use a production-supported Atlas cluster.
+2. Open **Cluster → Backup**.
+3. Enable Continuous Cloud Backup.
+4. Configure retention:
+   - Minimum: 7 days.
+   - Recommended: 30 days.
+5. Maintain an independent encrypted backup outside Atlas.
+6. Restrict backup access to authorized administrators.
+
+## 3. 🔐 Encrypted Database Backup
+
+Requirements:
+- MongoDB Database Tools (`mongodump`).
+- OpenSSL.
+- Database access credentials.
+
+Configure environment variables:
+
+```bash
+export MONGODB_URI='your-mongodb-connection-string'
+export MONGODB_DB_NAME=humansafety
+export BACKUP_PASSPHRASE='your-strong-backup-passphrase'
+```
+
+Run:
+
+```bash
+npm run backup -- ./backups
+```
+
+The configured backup process generates:
+
+- AES-256 encrypted database archive.
+- SHA-256 checksum.
+- Retention of the latest 14 backups.
+
+Keep backup archives and encryption credentials separate.
+
+## 4. 🔄 Restore Procedure
+
+Before restoring:
+
+1. Identify the required backup.
+2. Verify its SHA-256 checksum.
+3. Confirm the backup passphrase.
+4. Prepare a separate recovery database.
+5. Restore and validate the data.
+6. Verify application compatibility.
+
+Example MongoDB archive restoration:
+
+```bash
+mongorestore \
+  --uri="$RECOVERY_MONGODB_URI" \
+  --archive=./backups/backup.archive \
+  --gzip
+```
+
+Use this command only after decrypting the archive using the matching backup procedure. Adjust archive paths and options to the actual backup format.
+
+**Never test restoration directly against production data.**
+
+## 5. 🚨 Disaster Recovery
+
+| Incident | Recovery Action |
+|---|---|
+| Database failure | Restore verified database backup |
+| Accidental data deletion | Use Atlas point-in-time recovery |
+| Credential compromise | Rotate credentials and review access logs |
+| Secret exposure | Revoke and rotate affected secrets |
+| Application failure | Roll back to a compatible deployment |
+| File storage loss | Restore available storage backups |
+
+## 6. 🔐 Secret Recovery
+
+Important secrets include:
+
+```env
+SESSION_SECRET=
+MFA_ENCRYPTION_KEY=
+OTP_HASH_SECRET=
+CRON_SECRET=
+MONGODB_URI=
+```
+
+- Store secrets in a secure password manager.
+- Maintain a protected recovery copy.
+- Never commit secrets to Git.
+- Rotate compromised credentials immediately.
+- Document key rotation impact.
+
+**Important:** Losing `MFA_ENCRYPTION_KEY` makes previously encrypted MFA secrets unreadable. Changing `SESSION_SECRET` invalidates active sessions.
+
+## 7. 📊 Backup Monitoring
+
+Monitor:
+
+- Backup completion status.
+- Backup archive integrity.
+- Checksum verification.
+- Storage availability.
+- Database connectivity.
+- Backup retention.
+- Restore test results.
+
+Health endpoint:
+
+```text
+/api/v1/health/ready
+```
+
+## 8. 🧪 Recovery Testing Checklist
+
+- [ ] Atlas backups enabled.
+- [ ] Encrypted secondary backups available.
+- [ ] Backup checksum verified.
+- [ ] Encryption credentials securely stored.
+- [ ] Uploaded files protected.
+- [ ] Restore tested in a separate database.
+- [ ] Important collections validated.
+- [ ] Application compatibility checked.
+- [ ] Recovery procedure documented.
+- [ ] Backup access permissions reviewed.
+
+## 9. 🎯 Recovery Principles
+
+1. Protect user and emergency-related records.
+2. Keep encrypted backups independent.
+3. Restrict access to recovery credentials.
+4. Test restoration regularly.
+5. Preserve data integrity during recovery.
+6. Document recovery actions.
+7. Never claim recovery is complete before verification.
+
+---
+
+**HumanSafety Backup & Recovery** ❤️
+
+*Data Protection • Backup Integrity • Disaster Recovery • Reliability*
+
+*HumanSafety supports safety communication and coordination. It does not replace official emergency services or guarantee emergency rescue.*

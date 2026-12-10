@@ -1,111 +1,419 @@
-# Production deployment checklist
 
-Work top to bottom. Items marked **blocker** must be done before real users rely on SOS.
+# 🚀 HumanSafety Deployment Guide
 
-## 1. Backend environment (`HumanSafety-Next`)
+This guide explains how to configure, build, deploy, and verify HumanSafety across the Next.js backend, public website, Admin Console, and Expo mobile application.
 
-Set these in the host (Vercel → Settings → Environment Variables), never in git. **Changing a variable only affects new
-deployments: redeploy afterwards.**
+> [!IMPORTANT]
+> HumanSafety is NOT an emergency-dispatch service. Deployment and notification delivery do not guarantee emergency rescue, dispatch, or immediate response.
 
-**Required** (without these the application refuses database access and says which variable is missing):
+## 1. 🏗️ Deployment Architecture
 
-| Variable | Notes |
-|---|---|
-| `NEXT_PUBLIC_APP_URL` | Exact public **https** origin, no trailing slash. If it is missing on Vercel the production domain is used automatically. |
-| `MONGODB_URI`, `MONGODB_DB_NAME` | MongoDB Atlas, paid tier (M10+) for production. Pick the Atlas region next to the Vercel function region (India: Mumbai / `bom1`). Atlas → Network Access must allow `0.0.0.0/0` (Vercel has no fixed IPs). URL-encode special characters in the password (`@` → `%40`). |
-| `SESSION_SECRET`, `MFA_ENCRYPTION_KEY`, `OTP_HASH_SECRET` | Three *different* random values, ≥ 32 chars: `openssl rand -base64 48`. |
+HumanSafety uses a centralized backend serving multiple client applications.
 
-**Strongly recommended** (the application runs without them but reports a warning in `npm run doctor` and `/api/v1/health/ready`):
-
-| Variable | What happens without it |
-|---|---|
-| `CRON_SECRET` (≥ 24 chars) | Every scheduled job answers 401: SOS escalation, device safety-net and reminders never run. |
-| `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN` | Rate limits use a MongoDB counter instead. Fine for small deployments; use Upstash when traffic grows (one DB write per limited request is saved). |
-| Provider keys (`TWILIO_*`, `RESEND_*`, `FCM_*`, `RAZORPAY_*`, `BLOB_*`/`CLAMAV_*`) | Only the feature that needs the provider stops working. |
-| `ERROR_WEBHOOK_URL` | Optional Slack/Discord/Teams webhook: alert on API 5xx, database outage, failed job, index failure (max one per kind per 10 min). |
-| `EXTRA_ALLOWED_ORIGINS` | Comma-separated extra origins allowed to sign in from a browser (a second custom domain). |
-
-Values with surrounding quotes, trailing spaces or empty strings (copied from `.env.example`) are normalised; an invalid
-value is ignored and listed by name instead of crashing the app. `DEV_FIXED_OTP` must stay unset.
-
-### Check an environment in one command
-
-```bash
-vercel env pull .env.local --environment=production   # or fill .env.local by hand
-npm run doctor -- --url https://your-domain           # add --fix-indexes to build indexes now
+```text
+              Git Repository
+                    |
+                    v
+              CI Verification
+                    |
+          +---------+---------+
+          |                   |
+          v                   v
+      Next.js Build        Expo Build
+          |                   |
+          v                   v
+     Backend / Web        Android / iOS
+          |
+          v
+       /api/v1
+          |
+     +----+----+
+     |         |
+     v         v
+  MongoDB    Upstash
+   Atlas      Redis
+     |
+     v
+ External Providers
+ Twilio / Resend / FCM
+ Razorpay / ImageKit
 ```
 
-It prints, without revealing any secret: missing/placeholder variables, whether MongoDB is reachable (and why not: wrong
-password, Atlas Network Access, DNS, TLS), index status, Redis status, and what the deployed `/api/v1/health/ready`
-reports. You can also call it yourself: `curl -H "Authorization: Bearer $CRON_SECRET" https://your-domain/api/v1/health/ready`.
+## 2. 📋 Prerequisites
 
-### "Only the static pages work / services unavailable"
+Before deployment, prepare:
 
-| Symptom | Cause | Fix |
-|---|---|---|
-| `/api/v1/health/ready` shows `missing: SESSION_SECRET` (or another name) | Variable missing, shorter than 32 characters, or a placeholder | Set it, redeploy |
-| ready shows `database (network)` | Atlas Network Access blocks Vercel, or the cluster is paused | Allow `0.0.0.0/0`, resume the cluster |
-| ready shows `database (auth)` | Wrong DB user/password, or unencoded special characters | Recreate the DB user, URL-encode the password |
-| ready shows `database (dns)` / `(config)` | Host typo or malformed `MONGODB_URI` | Copy the string again from Atlas → Connect → Drivers |
-| Everything worked, then variables were changed | Old deployment still running | Redeploy |
-| Logs | Search the host logs for `"level":"error"`; every line has `scope`, `cause` and a `hint` | |
+- Node.js and npm.
+- Git repository access.
+- MongoDB Atlas database.
+- Upstash Redis account.
+- HTTPS backend domain.
+- Hosting account for Next.js.
+- Expo account for mobile builds.
+- Android and Apple developer credentials for store distribution.
 
-## 2. Database
+External provider accounts are required only for the integrations being enabled.
 
-Indexes are built **automatically** in the background on the first request of a deployment and rebuilt whenever the
-schema changes (missing indexes only; nothing is dropped). `npm run migrate` additionally reconciles/drops stale indexes
-and is still the right tool for deliberate maintenance. Build status is shown in `npm run doctor` and the detailed
-readiness response. If a unique index cannot be built because duplicate data already exists, the affected model is named
-there; fix the data and run `npm run doctor -- --fix-indexes`.
+## 3. 🌐 Backend & Website Setup
+
+Navigate to the backend:
 
 ```bash
 cd HumanSafety-Next
-npm run create-first-admin # one-time; then enable MFA on that account
+npm ci
 ```
 
-## 3. Scheduled jobs — **blocker**
-
-`vercel.json` runs each job **once a day** so it works on Vercel Hobby. That is **not enough** for:
-`process-emergency-escalations`, `process-device-events` (the "phone destroyed during countdown" safety net),
-`process-notification-outbox` and `check-in-scheduler`. They must run every few minutes.
-
-Pick one:
-
-1. **Vercel Pro**: change those schedules in `vercel.json` to `* * * * *` (or `*/2 * * * *`).
-2. **Free, included**: `.github/workflows/scheduled-jobs.yml` calls them every 5 minutes. Add repository secrets
-   `APP_URL` and `CRON_SECRET`. GitHub may delay scheduled runs under load.
-3. **Best on free**: an external 1-minute scheduler (e.g. cron-job.org) calling
-   `GET {APP_URL}/api/v1/jobs/<name>` with header `Authorization: Bearer $CRON_SECRET`.
-
-Jobs are single-flight (`JobLock`), so combining the options is safe. Check the Admin Console job status page after
-deploying and confirm `lastFinishedAt` advances.
-
-## 4. Provider checks that need real accounts
-
-Run each once against production-like credentials: real SMS (Twilio, DLT sender/template), real push (FCM), Razorpay test
-checkout + webhook, ClamAV scan of an upload, Resend delivery from the verified domain.
-
-## 5. Mobile release (`HumanSafety-Mobile`)
-
-- Replace both `https://REPLACE-WITH-…` URLs in `eas.json`.
-- `APP_ID` / `APP_SCHEME` must match the final bundle id; `APP_SCHEME` must equal the backend `APP_SCHEME`.
-- App version is `1.0.0` in both `app.config.ts` and `package.json`; bump both for each store release.
-- Supply `google-services.json` (Android push) through `GOOGLE_SERVICES_JSON`, never commit it.
-- Build with `eas build` (development client or release; **not Expo Go**).
-- Play Store / App Store: in-app disclosure for foreground-service location, and check billing rules for selling VIP via
-  Razorpay.
-- Test on real phones: SOS countdown + send, volume-button gesture, protection mode with battery optimization excluded,
-  crash/fall thresholds (expect false alarms), contact receiving an alert.
-
-## 6. Backups and monitoring
-
-See [BACKUP_AND_RECOVERY.md](BACKUP_AND_RECOVERY.md). Do this before real users: Atlas continuous backup, one tested restore,
-`ERROR_WEBHOOK_URL`, an uptime monitor on `/api/v1/health/ready`.
-
-## 7. Final gate
+Create the environment file:
 
 ```bash
-cd HumanSafety-Next   && npm run typecheck && npm run lint && npm test && npm run build && npm audit --omit=dev
-cd HumanSafety-Mobile && npm run verify && npm run bundle:android
-npm run test:integration   # in HumanSafety-Next, with MONGODB_TEST_URI set to a throwaway database
+cp .env.example .env.local
 ```
+
+Configure the required database and application secrets.
+
+Run environment checks:
+
+```bash
+npm run doctor
+```
+
+Create the initial administrator:
+
+```bash
+npm run create-first-admin
+```
+
+Start the development server:
+
+```bash
+npm run dev
+```
+
+Open:
+
+```text
+http://localhost:3000
+```
+
+Enable MFA for the initial administrator after signing in.
+
+## 4. 🔐 Environment Configuration
+
+Configure environment variables according to `.env.example`.
+
+### Core Backend Configuration
+
+```env
+NODE_ENV=production
+MONGODB_URI=
+MONGODB_DB_NAME=humansafety
+SESSION_SECRET=
+MFA_ENCRYPTION_KEY=
+OTP_HASH_SECRET=
+CRON_SECRET=
+```
+
+### Redis Configuration
+
+```env
+UPSTASH_REDIS_REST_URL=
+UPSTASH_REDIS_REST_TOKEN=
+```
+
+### Notification Providers
+
+```env
+TWILIO_ACCOUNT_SID=
+TWILIO_AUTH_TOKEN=
+TWILIO_PHONE_NUMBER=
+
+EMAIL_PROVIDER=resend
+RESEND_API_KEY=
+RESEND_FROM_EMAIL=
+NEXT_PUBLIC_APP_URL=https://your-domain.com
+```
+
+### Payment Configuration
+
+```env
+RAZORPAY_KEY_ID=
+RAZORPAY_KEY_SECRET=
+RAZORPAY_WEBHOOK_SECRET=
+```
+
+### File Storage
+
+Configure the storage provider and credentials required by the actual backend implementation.
+
+For example, ImageKit:
+
+```env
+IMAGEKIT_PRIVATE_KEY=
+IMAGEKIT_URL_ENDPOINT=
+```
+
+**Security Rules:**
+- Use unique high-entropy secrets.
+- Keep private keys server-side.
+- Never commit `.env.local`.
+- Never expose database credentials to clients.
+- Keep `DEV_FIXED_OTP` unset in production.
+
+Refer to the backend `.env.example` for the complete supported configuration. Do not invent or enable unsupported environment variables.
+
+## 5. 🗄️ Database Deployment
+
+### MongoDB Atlas
+
+1. Create a production database.
+2. Configure database access credentials.
+3. Restrict network access.
+4. Configure the production connection string.
+5. Verify database connectivity.
+6. Enable continuous backups.
+7. Test database restoration.
+
+### Redis
+
+Configure Upstash Redis for:
+
+- API rate limiting.
+- Temporary operational state.
+- Distributed coordination where implemented.
+
+Production rate limiting must fail closed if the required limiter is unavailable.
+
+## 6. 📱 Mobile Application Deployment
+
+Navigate to the mobile project:
+
+```bash
+cd HumanSafety-Mobile
+npm ci
+cp .env.example .env
+```
+
+Set the production backend origin:
+
+```env
+EXPO_PUBLIC_API_BASE_URL=https://your-backend-domain.com
+```
+
+The URL must point to the backend origin, not an individual API endpoint.
+
+### Start Development
+
+```bash
+npx expo start
+```
+
+### Android Preview Build
+
+```bash
+npx eas build -p android --profile preview
+```
+
+### iOS Preview Build
+
+```bash
+npx eas build -p ios --profile preview
+```
+
+### Production Builds
+
+```bash
+npx eas build -p android --profile production
+npx eas build -p ios --profile production
+```
+
+Production builds require the appropriate Expo, Apple, and Google credentials.
+
+### Native Configuration
+
+Before building:
+
+- Replace `REPLACE-WITH-*` URLs in `eas.json`.
+- Configure `APP_ID`.
+- Configure Android `google-services.json` using `GOOGLE_SERVICES_JSON` where required.
+- Configure Google Maps keys where required.
+- Verify Android and iOS permissions.
+- Configure push notification credentials.
+
+Some features, including volume-button SOS and native device events, require development or production builds rather than Expo Go.
+
+## 7. ⚙️ Scheduled Jobs
+
+Configure scheduled jobs using Vercel Cron or an external scheduler.
+
+| Job | Recommended Frequency |
+|---|---|
+| `process-notification-outbox` | Every 1 minute |
+| `process-device-events` | Every 1 minute |
+| `check-in-scheduler` | Every 5 minutes |
+| `process-emergency-escalations` | Every 5 minutes |
+| `reconcile-payments` | Every 15 minutes |
+| `expire-sessions-and-tokens` | Hourly |
+| `purge-expired-data` | Daily at 03:00 UTC |
+
+All scheduled job requests require:
+
+```http
+Authorization: Bearer YOUR_CRON_SECRET
+```
+
+Verify that jobs execute successfully and update their execution status.
+
+See [OPERATIONS.md](OPERATIONS.md) for detailed scheduling and monitoring instructions.
+
+## 8. 🔔 External Service Configuration
+
+| Provider | Purpose |
+|---|---|
+| Twilio | SMS and voice notifications |
+| Resend | Email invitations and alerts |
+| Firebase FCM | Push notifications |
+| Razorpay | Payments and subscriptions |
+| ImageKit | Profile image storage |
+| OpenStreetMap | Map display |
+| Nominatim | Location lookup |
+
+Configure provider credentials, webhook URLs, and signatures on the backend.
+
+### Email Requirements
+
+For trusted-contact invitations and SOS email updates:
+
+- Configure Resend.
+- Set `EMAIL_PROVIDER=resend`.
+- Configure `RESEND_API_KEY`.
+- Configure `RESEND_FROM_EMAIL`.
+- Set a public HTTPS `NEXT_PUBLIC_APP_URL`.
+
+Trusted contacts must accept their email invitations before SOS details can be emailed to them.
+
+## 9. 🧪 Pre-Deployment Verification
+
+### Backend
+
+```bash
+cd HumanSafety-Next
+
+npm run typecheck
+npm run lint
+npm test
+npm run build
+npm run doctor
+```
+
+### Mobile
+
+```bash
+cd HumanSafety-Mobile
+
+npm run verify
+```
+
+### API Documentation
+
+```bash
+cd HumanSafety-Next
+npm run docs:api
+```
+
+Do not deploy if required checks fail.
+
+## 10. ❤️ Production Health Checks
+
+Verify the deployed backend:
+
+```text
+https://your-domain.com/api/v1/health/ready
+```
+
+Monitor:
+
+- Backend availability.
+- MongoDB connectivity.
+- Redis availability.
+- Authentication and session handling.
+- API error rates.
+- Notification processing.
+- Scheduled job execution.
+- Webhook failures.
+- Payment reconciliation.
+- Backup completion.
+
+## 11. 🛡️ Production Security Checklist
+
+- [ ] HTTPS enabled.
+- [ ] Production secrets configured.
+- [ ] Database access restricted.
+- [ ] Redis credentials secured.
+- [ ] Admin MFA enabled where required.
+- [ ] Organization authorization verified.
+- [ ] Webhook signatures validated.
+- [ ] Rate limiting operational.
+- [ ] Cron authentication enabled.
+- [ ] CORS and Origin rules reviewed.
+- [ ] Backups enabled.
+- [ ] Restore drill completed.
+- [ ] Error monitoring configured.
+
+## 12. 🚨 Real-Device Testing
+
+Before public release, verify:
+
+- [ ] Android application installation.
+- [ ] iOS application installation.
+- [ ] Login and refresh-token rotation.
+- [ ] SOS countdown and cancellation.
+- [ ] Offline outbox and retry behavior.
+- [ ] Push notification delivery.
+- [ ] SMS and email delivery.
+- [ ] Foreground location sharing.
+- [ ] Trusted-contact invitations.
+- [ ] Organization case workflows.
+- [ ] TalkBack and VoiceOver accessibility.
+- [ ] Hindi localization.
+- [ ] Crash and fall detection consent.
+
+Automated tests cannot replace real-device testing.
+
+## 13. 🔄 Release & Rollback
+
+Recommended release process:
+
+1. Complete code review.
+2. Run automated verification.
+3. Deploy backend changes.
+4. Verify database compatibility.
+5. Check health endpoints.
+6. Test authentication and critical workflows.
+7. Build and distribute mobile applications.
+8. Monitor errors and background jobs.
+
+For rollback:
+
+- Restore the previous compatible application deployment.
+- Revert incompatible code changes.
+- Restore database backups only when necessary.
+- Verify data integrity before reopening affected workflows.
+
+Avoid destructive database changes without a verified recovery plan.
+
+---
+
+## 🎯 Deployment Goal
+
+Deliver a secure and reliable HumanSafety platform across:
+
+- 🌐 Public Website.
+- 🖥️ Admin Console.
+- 📱 Android Application.
+- 🍎 iOS Application.
+- 🔌 Centralized Backend API.
+- 🗄️ Database and Infrastructure.
+
+**HumanSafety — Secure Deployment. Reliable Infrastructure. Privacy-First Safety Coordination.**
+
+*HumanSafety does not replace official emergency services or guarantee emergency dispatch or rescue.*

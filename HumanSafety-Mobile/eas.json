@@ -4,18 +4,21 @@
     "development": {
       "developmentClient": true,
       "distribution": "internal",
+      "channel": "development",
       "android": { "buildType": "apk" },
-      "env": { "EXPO_PUBLIC_API_BASE_URL": "https://REPLACE-WITH-STAGING-BACKEND" }
+      "env": { "EXPO_PUBLIC_API_BASE_URL": "https://human-safety-app.vercel.app" }
     },
     "preview": {
       "distribution": "internal",
+      "channel": "preview",
       "android": { "buildType": "apk" },
-      "env": { "EXPO_PUBLIC_API_BASE_URL": "https://REPLACE-WITH-STAGING-BACKEND" }
+      "env": { "EXPO_PUBLIC_API_BASE_URL": "https://human-safety-app.vercel.app" }
     },
     "production": {
       "autoIncrement": true,
+      "channel": "production",
       "android": { "buildType": "app-bundle" },
-      "env": { "EXPO_PUBLIC_API_BASE_URL": "https://REPLACE-WITH-PRODUCTION-BACKEND" }
+      "env": { "EXPO_PUBLIC_API_BASE_URL": "https://human-safety-app.vercel.app" }
     }
   },
   "submit": { "production": {} }
