@@ -8,8 +8,16 @@
 export type Sample = { t: number; x: number; y: number; z: number };
 export type DetectionKind = "crash" | "fall";
 export type Detection = { kind: DetectionKind; confidence: number; peakG: number; stillAfter: boolean; atMs: number };
+export type TravelMode = "unknown" | "stationary" | "walking" | "riding";
 
 export const magnitude = (s: Pick<Sample, "x" | "y" | "z">) => Math.hypot(s.x, s.y, s.z);
+
+export function classifySpeed(speedMps: number | null): TravelMode {
+  if (speedMps === null || !Number.isFinite(speedMps) || speedMps < 0) return "unknown";
+  if (speedMps < 0.5) return "stationary";
+  if (speedMps < 3) return "walking";
+  return "riding";
+}
 
 export type MotionOptions = {
   crash: boolean;
@@ -122,17 +130,34 @@ export class ShakeDetector {
   }
 }
 
-/** Counts quick presses of the hardware volume buttons. Three within two seconds is the SOS gesture. */
-export class PressCounter {
-  private presses: number[] = [];
+/** Estimates a held volume key from repeated volume changes; native volume observers do not expose key-down/up. */
+export class VolumeHoldDetector {
+  private startedAt: number | null = null;
+  private lastChangeAt: number | null = null;
+  private changeCount = 0;
   private cooldownUntil = 0;
-  constructor(private readonly required = 3, private readonly windowMs = 2000, private readonly cooldownMs = 8000) {}
+  constructor(
+    private readonly holdMs = 3000,
+    private readonly maxRepeatGapMs = 650,
+    private readonly cooldownMs = 8000,
+  ) {}
 
-  press(t: number): boolean {
+  change(t: number): boolean {
     if (t < this.cooldownUntil) return false;
-    this.presses = this.presses.filter((p) => t - p <= this.windowMs);
-    this.presses.push(t);
-    if (this.presses.length >= this.required) { this.presses = []; this.cooldownUntil = t + this.cooldownMs; return true; }
+    if (this.lastChangeAt === null || t - this.lastChangeAt > this.maxRepeatGapMs) {
+      this.startedAt = t;
+      this.changeCount = 1;
+    } else {
+      this.changeCount += 1;
+    }
+    this.lastChangeAt = t;
+    if (this.startedAt !== null && this.changeCount >= 4 && t - this.startedAt >= this.holdMs) {
+      this.startedAt = null;
+      this.lastChangeAt = null;
+      this.changeCount = 0;
+      this.cooldownUntil = t + this.cooldownMs;
+      return true;
+    }
     return false;
   }
 }

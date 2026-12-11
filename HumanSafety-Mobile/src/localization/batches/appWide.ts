@@ -30,6 +30,7 @@ export const enAppWide = {
 } as const;
 
 export const hiAppWide: Partial<Record<TKey, string>> = {
+  "common.deleted": "हटा दिया गया।",
   "home.prot.on": "प्रोटेक्शन मोड चालू है · दुर्घटना पहचान {crash} · वॉल्यूम ट्रिगर {vol}",
   "home.prot.summary": "प्रोटेक्शन मोड बंद है · दुर्घटना पहचान {crash} · वॉल्यूम ट्रिगर {vol}",
   "set.editProfile": "प्रोफ़ाइल संपादित करें",
@@ -293,7 +294,9 @@ export const hinglishAppWide: Partial<Record<TKey, string>> = {
   "profile.photoType": "JPEG, PNG ya WebP image chunein.",
   "profile.photoSize": "4 MB se chhoti image chunein.",
   "profile.photoFailed": "Photo upload nahi ho saki.",
-  "profile.phoneReadOnly": "Yahan phone number nahi badal sakte.",
+  "profile.phoneChangeHint": "Naya number international format mein daalein aur SMS code verify karein.",
+  "profile.phoneCodeSent": "SMS se verification code bhej diya hai. 10 minute ke andar code daalein.",
+  "profile.phoneVerified": "Phone number update ho gaya.",
   "home.incoming": "Ek contact ko aapki madad chahiye",
   "home.incoming.body": "{name} ne alert bheja. {n} alert ka jawab dena baaki hai.",
   "conf.crash": "Accident ka pata chala ho sakta hai",

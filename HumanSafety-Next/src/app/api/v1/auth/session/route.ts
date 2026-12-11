@@ -7,7 +7,9 @@ import { route } from "@/server/mobile/http";
 
 export const GET = route(async (request: NextRequest) => {
   const ctx = await userContext(request);
-  return success({ id: ctx.userId, displayName: ctx.user.displayName, phone: ctx.user.phone, deviceId: ctx.deviceId }, ctx.requestId);
+  const response = success({ id: ctx.userId, displayName: ctx.user.displayName, phone: ctx.user.phone, deviceId: ctx.deviceId }, ctx.requestId);
+  response.headers.set("Cache-Control", "private, no-store");
+  return response;
 });
 
 /** Signs out the current device: its access session and refresh tokens end together. */

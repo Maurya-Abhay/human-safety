@@ -70,6 +70,7 @@ export const enSafety = {
 
   "prot.notif.body": "Protection mode is active.",
   "prot.notif.title": "HumanSafety protection",
+  "prot.trigger.notif.body": "A volume-button SOS was triggered. Tap to respond.",
 
   "push.allow": "Allow notifications",
   "push.body": "Receive safety alerts and important updates.",
@@ -174,6 +175,7 @@ export const hiSafety = {
   "places.types": "जगह के प्रकार",
   "prot.notif.body": "प्रोटेक्शन मोड चालू है।",
   "prot.notif.title": "HumanSafety प्रोटेक्शन",
+  "prot.trigger.notif.body": "वॉल्यूम बटन से SOS ट्रिगर हुआ। जवाब देने के लिए टैप करें।",
   "push.allow": "सूचनाएँ अनुमति दें",
   "push.body": "सुरक्षा अलर्ट और ज़रूरी अपडेट पाएँ।",
   "push.disable": "सूचनाएँ बंद करें",
@@ -329,6 +331,7 @@ export const hinglishSafety = {
   "places.useLocation": "Meri location use karein",
   "prot.notif.body": "Protection mode active hai.",
   "prot.notif.title": "HumanSafety protection",
+  "prot.trigger.notif.body": "Volume button se SOS trigger hua. Respond karne ke liye tap karein.",
   "push.allow": "Notifications allow karein",
   "push.body": "Safety alerts aur important updates paayein.",
   "push.disable": "Notifications disable karein",

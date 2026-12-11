@@ -18,7 +18,8 @@ export function routeForNotification(type: string, data: Record<string, unknown>
     case "contact.invitation": return { pathname: "/(user)/trusted-contacts/incoming" };
     case "location.share_started": { const id = d("shareId"); return id ? { pathname: "/(user)/location/view/[id]", params: { id } } : inboxFallback; }
     case "emergency.alert": case "emergency.followup": case "emergency.cancelled": case "emergency.resolved": { const id = d("emergencyId"); return id ? { pathname: "/(user)/safety/alert/[id]", params: { id } } : { pathname: "/(user)/safety/alerts" }; }
-    case "safety.confirm": { const eventId = d("eventId"), kind = d("kind"), deadline = d("deadline"); return kind && deadline ? { pathname: "/(user)/safety/confirm", params: { eventId: eventId ?? "", kind, deadline, auto: "0" } } : inboxFallback; }
+    case "safety.confirm": { const eventId = d("eventId"), kind = d("kind"), deadline = d("deadline"), auto = d("auto"); return kind && deadline ? { pathname: "/(user)/safety/confirm", params: { eventId: eventId ?? "", kind, deadline, auto: auto === "1" ? "1" : "0" } } : inboxFallback; }
+    case "protection.activity": return { pathname: "/(user)/(tabs)/home" };
     case "emergency.acknowledged": case "emergency.unacknowledged": case "emergency.org_shared": { const id = d("emergencyId"); return id ? { pathname: "/(user)/sos/[id]", params: { id } } : inboxFallback; }
     default:
       if (type.startsWith("checkin.")) { const id = d("checkInId"); return id ? { pathname: "/(user)/check-ins/[id]", params: { id } } : { pathname: "/(user)/check-ins" }; }

@@ -51,12 +51,17 @@ export function portalOf(rel: string, source: string): Portal {
   if (rel.startsWith("jobs/") || rel.startsWith("webhooks/")) return "system";
   if (rel.startsWith("admin/") || rel.startsWith("auth/admin/")) return "admin";
   if (rel.startsWith("org/")) return "org";
+  if (rel === "auth/web-session") return "public";
   if (rel.startsWith("public/") || rel.startsWith("health/") || rel === "billing/plans") return "public";
   return authOf(rel, source) === "Public" && !rel.startsWith("auth/") ? "public" : "user";
 }
 
 const OVERRIDES: Record<string, string> = {
   "POST /api/v1/auth/login": "Sign in with phone, password and device. Returns a 15-minute access token and a single-use refresh token.",
+  "POST /api/v1/auth/web-session": "Sign in to the private website and set an HttpOnly user session cookie.",
+  "GET /api/v1/protection/activity": "Read the signed-in owner's unexpired Protection Mode activity for the private website dashboard.",
+  "PUT /api/v1/protection/activity": "Update this app device's Protection Mode activity; the record expires 90 seconds after its latest update.",
+  "DELETE /api/v1/protection/activity": "Clear this app device's Protection Mode activity when the mode is turned off.",
   "POST /api/v1/auth/register": "Create an account from a verified OTP proof. Returns tokens for the registering device.",
   "POST /api/v1/auth/otp/request": "Send a one-time code to a phone number (rate limited).",
   "POST /api/v1/auth/otp/verify": "Verify the code and receive a short-lived proof used by registration or password reset.",

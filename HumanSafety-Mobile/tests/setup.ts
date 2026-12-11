@@ -25,8 +25,12 @@ jest.mock("expo-notifications", () => ({
   getDevicePushTokenAsync: jest.fn(async () => ({ type: "android", data: "fcm-token" })), useLastNotificationResponse: jest.fn(() => null),
   AndroidImportance: { HIGH: 4, DEFAULT: 3 },
 }));
+jest.mock("expo-image-picker", () => ({
+  launchImageLibraryAsync: jest.fn(),
+}));
 jest.mock("expo-router", () => ({
-  router: { push: jest.fn(), replace: jest.fn(), back: jest.fn() },
+  router: { push: jest.fn(), replace: jest.fn(), back: jest.fn(), canGoBack: jest.fn(() => false) },
+  useFocusEffect: jest.fn(),
   useLocalSearchParams: jest.fn(() => ({})), Redirect: () => null, Stack: () => null, Tabs: () => null,
 }));
 beforeEach(() => mockStore.clear());

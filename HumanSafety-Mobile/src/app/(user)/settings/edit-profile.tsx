@@ -1,18 +1,23 @@
-import React, { useState } from "react";
+import React, { useCallback, useRef, useState } from "react";
 import { Modal, View } from "react-native";
+import { useFocusEffect } from "expo-router";
 import * as ImagePicker from "expo-image-picker";
+import * as ImageManipulator from "expo-image-manipulator";
 import { api } from "@/api/instance";
-import { Badge, Button, Card, ErrorState, Loading, Notice, ProfilePhoto, Row, Screen, Section, Text, TextField } from "@/components/ui";
+import { Badge, Button, Card, ErrorState, Loading, Notice, ProfilePhoto, Screen, Section, Text, TextField } from "@/components/ui";
 import { useApiMutation, useApiQuery } from "@/hooks/useApi";
 import { useI18n } from "@/localization/I18nProvider";
 import { useTheme } from "@/theme/ThemeProvider";
 import { radius as tokenRadius, spacing as tokenSpacing } from "@/theme/tokens";
 import { useToast } from "@/providers/ToastProvider";
 import { describeError } from "@/utils/errors-ui";
+import { isE164 } from "@/utils/phone";
 import { isEmail, isOtp } from "@/utils/validation";
 
-const MAX_PHOTO_BYTES = 4 * 1024 * 1024;
-const PHOTO_TYPES = ["image/jpeg", "image/png", "image/webp"];
+const MAX_PHOTO_DIMENSION = 1600;
+
+const normalizePhone = (value: string | null | undefined) =>
+  (value ?? "").trim().replace(/[\s()-]/g, "");
 
 function EditForm({
   initial,
@@ -22,9 +27,9 @@ function EditForm({
   emailVerified,
 }: {
   initial: string | null | undefined;
-  phone: string;
+  phone: string | null | undefined;
   avatarUrl: string | null;
-  initialEmail: string | null;
+  initialEmail: string | null | undefined;
   emailVerified: boolean;
 }) {
   const { t } = useI18n();
@@ -34,18 +39,30 @@ function EditForm({
   const s = theme.spacing ?? tokenSpacing;
   const toast = useToast();
 
+  const safePhone = phone ?? "";
+  const safeInitialEmail = initialEmail ?? "";
+
   const [editing, setEditing] = useState(false);
   const [name, setName] = useState(initial ?? "");
-  const [email, setEmail] = useState(initialEmail ?? "");
+  const [savedName, setSavedName] = useState(initial ?? "");
+  const [email, setEmail] = useState(safeInitialEmail);
+  const [savedEmail, setSavedEmail] = useState(safeInitialEmail.trim().toLowerCase());
+  const [emailIsVerified, setEmailIsVerified] = useState(Boolean(emailVerified));
   const [otp, setOtp] = useState("");
   const [otpModalOpen, setOtpModalOpen] = useState(false);
   const [pendingEmail, setPendingEmail] = useState<string | null>(null);
+  const [phoneValue, setPhoneValue] = useState(safePhone);
+  const [savedPhone, setSavedPhone] = useState(normalizePhone(safePhone));
+  const [pendingPhone, setPendingPhone] = useState<string | null>(null);
+  const [otpTarget, setOtpTarget] = useState<"email" | "phone">("email");
   const [photoPreview, setPhotoPreview] = useState<string | null>(null);
   const [photoMessage, setPhotoMessage] = useState<{ tone: "success" | "danger"; text: string } | null>(null);
 
   const updateName = useApiMutation((displayName: string) => api.profile.update(displayName), {
     invalidate: [["profile"]],
-    onSuccess: () => {
+    onSuccess: (_, displayName) => {
+      setName(displayName);
+      setSavedName(displayName);
       setEditing(false);
       toast.show(t("common.saved"), "success");
     },
@@ -55,8 +72,19 @@ function EditForm({
     onSuccess: (_, requestedEmail) => {
       setPendingEmail(requestedEmail);
       setOtp("");
+      setOtpTarget("email");
       setOtpModalOpen(true);
       toast.show(t("email.codeSent"), "success");
+    },
+  });
+
+  const requestPhoneOtp = useApiMutation((requestedPhone: string) => api.profile.phoneRequest(requestedPhone), {
+    onSuccess: (_, requestedPhone) => {
+      setPendingPhone(requestedPhone);
+      setOtp("");
+      setOtpTarget("phone");
+      setOtpModalOpen(true);
+      toast.show(t("profile.phoneCodeSent"), "success");
     },
   });
 
@@ -65,11 +93,30 @@ function EditForm({
     {
       invalidate: [["profile"]],
       onSuccess: (result) => {
-        setEmail(result.email);
+        const nextEmail = result?.email ?? "";
+        setEmail(nextEmail);
+        setSavedEmail(nextEmail.trim().toLowerCase());
+        setEmailIsVerified(true);
         setPendingEmail(null);
         setOtp("");
         setOtpModalOpen(false);
         toast.show(t("email.verified"), "success");
+      },
+    }
+  );
+
+  const verifyPhoneOtp = useApiMutation(
+    ({ address, code }: { address: string; code: string }) => api.profile.phoneVerify(address, code),
+    {
+      invalidate: [["profile"]],
+      onSuccess: (result) => {
+        const nextPhone = result?.phone ?? "";
+        setPhoneValue(nextPhone);
+        setSavedPhone(normalizePhone(nextPhone));
+        setPendingPhone(null);
+        setOtp("");
+        setOtpModalOpen(false);
+        toast.show(t("profile.phoneVerified"), "success");
       },
     }
   );
@@ -84,7 +131,7 @@ function EditForm({
       invalidate: [["profile"]],
       silent: true,
       onSuccess: (result) => {
-        setPhotoPreview(result.avatarUrl);
+        setPhotoPreview(result?.avatarUrl ?? null);
         setPhotoMessage({ tone: "success", text: t("profile.photoSaved") });
       },
       onError: (error) => {
@@ -99,38 +146,37 @@ function EditForm({
     try {
       const result = await ImagePicker.launchImageLibraryAsync({
         mediaTypes: ["images"],
-        quality: 0.85,
         allowsMultipleSelection: false,
       });
       const asset = result.assets?.[0];
       if (result.canceled || !asset) return;
-      const type = asset.mimeType ?? "image/jpeg";
-      if (!PHOTO_TYPES.includes(type)) {
-        setPhotoMessage({ tone: "danger", text: t("profile.photoType") });
-        return;
-      }
-      if (asset.fileSize && asset.fileSize > MAX_PHOTO_BYTES) {
-        setPhotoMessage({ tone: "danger", text: t("profile.photoSize") });
-        return;
-      }
-      setPhotoPreview(asset.uri);
-      uploadPhoto.mutate({ uri: asset.uri, name: asset.fileName ?? "profile-photo.jpg", type });
+      const scale = Math.min(1, MAX_PHOTO_DIMENSION / Math.max(asset.width, asset.height));
+      const actions = scale < 1
+        ? [{ resize: { width: Math.round(asset.width * scale), height: Math.round(asset.height * scale) } }]
+        : [];
+      const photo = await ImageManipulator.manipulateAsync(asset.uri, actions, {
+        compress: 0.82,
+        format: ImageManipulator.SaveFormat.JPEG,
+      });
+      setPhotoPreview(photo.uri);
+      uploadPhoto.mutate({ uri: photo.uri, name: "profile-photo.jpg", type: "image/jpeg" });
     } catch (error) {
       setPhotoMessage({ tone: "danger", text: describeError(error, t) });
     }
   };
 
   const cancelEdit = () => {
-    setName(initial ?? "");
+    setName(savedName);
     setPhotoPreview(null);
     setPhotoMessage(null);
     setEditing(false);
   };
 
-  const normalizedEmail = email.trim().toLowerCase();
-  const savedEmail = emailVerified ? initialEmail?.trim().toLowerCase() ?? "" : "";
-  const isSavedEmail = normalizedEmail !== "" && normalizedEmail === savedEmail;
-  const hasNameChanged = name.trim().length >= 2 && name.trim() !== (initial ?? "").trim();
+  const normalizedEmail = (email ?? "").trim().toLowerCase();
+  const normalizedPhone = normalizePhone(phoneValue);
+  const isSavedEmail = emailIsVerified && normalizedEmail !== "" && normalizedEmail === savedEmail;
+  const isSavedPhone = normalizedPhone !== "" && normalizedPhone === savedPhone;
+  const hasNameChanged = (name ?? "").trim().length >= 2 && (name ?? "").trim() !== (savedName ?? "").trim();
 
   return (
     <Screen>
@@ -141,10 +187,9 @@ function EditForm({
               <ProfilePhoto uri={photoPreview ?? avatarUrl} label={t("profile.photo")} size={84} />
               <View style={{ flex: 1, gap: s.xxs ?? 2 }}>
                 <Text variant="heading" numberOfLines={1}>
-                  {name.trim() || initial || t("field.displayName")}
+                  {(name ?? "").trim() || initial || t("field.displayName")}
                 </Text>
-                <Text variant="small" color="muted">{phone}</Text>
-                <Text variant="caption" color="muted">{t("profile.phoneReadOnly")}</Text>
+                <Text variant="small" color="muted">{phoneValue}</Text>
               </View>
             </View>
 
@@ -204,7 +249,40 @@ function EditForm({
 
         <Section title={t("field.phone")}>
           <Card>
-            <Row icon="phone" title={phone} subtitle={t("profile.phoneReadOnly")} />
+            <View style={{ gap: s.sm }}>
+              <TextField
+                label={t("field.phone")}
+                value={phoneValue}
+                onChangeText={(value) => {
+                  setPhoneValue(value);
+                  if (pendingPhone && normalizePhone(value) !== pendingPhone) {
+                    setPendingPhone(null);
+                    setOtp("");
+                  }
+                }}
+                keyboardType="phone-pad"
+                autoComplete="tel"
+                placeholder="+919876543210"
+              />
+              <Text variant="small" color="muted">{t("profile.phoneChangeHint")}</Text>
+              <Button
+                title={pendingPhone === normalizedPhone ? t("auth.otp.resend") : t("auth.otp.request")}
+                variant="secondary"
+                loading={requestPhoneOtp.isPending}
+                disabled={!isE164(normalizedPhone) || isSavedPhone}
+                onPress={() => requestPhoneOtp.mutate(normalizedPhone)}
+              />
+              {pendingPhone === normalizedPhone ? (
+                <Button
+                  title={t("auth.otp.verify")}
+                  variant="text"
+                  onPress={() => {
+                    setOtpTarget("phone");
+                    setOtpModalOpen(true);
+                  }}
+                />
+              ) : null}
+            </View>
           </Card>
         </Section>
 
@@ -213,7 +291,7 @@ function EditForm({
             <View style={{ gap: s.sm }}>
               {savedEmail ? (
                 <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: s.sm }}>
-                  <Text style={{ flex: 1 }}>{initialEmail}</Text>
+                  <Text style={{ flex: 1 }}>{savedEmail}</Text>
                   <Badge tone="success" label={t("email.verifiedBadge")} />
                 </View>
               ) : (
@@ -287,8 +365,12 @@ function EditForm({
             }}
           >
             <Text variant="title" accessibilityRole="header">{t("auth.otp.title")}</Text>
-            <Notice tone="info">{t("email.codeSent")}</Notice>
-            {pendingEmail ? <Text variant="small" color="muted">{pendingEmail}</Text> : null}
+            <Notice tone="info">
+              {otpTarget === "phone" ? t("profile.phoneCodeSent") : t("email.codeSent")}
+            </Notice>
+            <Text variant="small" color="muted">
+              {otpTarget === "phone" ? pendingPhone : pendingEmail}
+            </Text>
             <TextField
               label={t("field.otp")}
               value={otp}
@@ -298,10 +380,12 @@ function EditForm({
             />
             <Button
               title={t("auth.otp.verify")}
-              loading={verifyEmailOtp.isPending}
-              disabled={!isOtp(otp) || !pendingEmail}
+              loading={otpTarget === "phone" ? verifyPhoneOtp.isPending : verifyEmailOtp.isPending}
+              disabled={!isOtp(otp) || (otpTarget === "phone" ? !pendingPhone : !pendingEmail)}
               onPress={() => {
-                if (pendingEmail) {
+                if (otpTarget === "phone" && pendingPhone) {
+                  verifyPhoneOtp.mutate({ address: pendingPhone, code: otp });
+                } else if (pendingEmail) {
                   verifyEmailOtp.mutate({ address: pendingEmail, code: otp });
                 }
               }}
@@ -309,7 +393,7 @@ function EditForm({
             <Button
               title={t("common.cancel")}
               variant="text"
-              disabled={verifyEmailOtp.isPending}
+              disabled={verifyEmailOtp.isPending || verifyPhoneOtp.isPending}
               onPress={() => setOtpModalOpen(false)}
             />
           </View>
@@ -321,7 +405,17 @@ function EditForm({
 
 export default function EditProfile() {
   const q = useApiQuery(["profile"], () => api.profile.get());
+  const { refetch } = q;
   const { t } = useI18n();
+  const hasFocused = useRef(false);
+
+  useFocusEffect(useCallback(() => {
+    if (hasFocused.current) {
+      void refetch();
+    } else {
+      hasFocused.current = true;
+    }
+  }, [refetch]));
 
   if (!q.data && q.isError) {
     return (
@@ -334,12 +428,19 @@ export default function EditProfile() {
 
   return (
     <EditForm
-      key={q.data.id}
+      key={JSON.stringify([
+        q.data.id ?? "",
+        q.data.displayName ?? "",
+        q.data.phone ?? "",
+        q.data.email ?? "",
+        Boolean(q.data.emailVerified),
+        q.data.avatarUrl ?? "",
+      ])}
       initial={q.data.displayName ?? ""}
-      phone={q.data.phone}
+      phone={q.data.phone ?? ""}
       avatarUrl={q.data.avatarUrl ?? null}
-      initialEmail={q.data.email}
-      emailVerified={q.data.emailVerified}
+      initialEmail={q.data.email ?? ""}
+      emailVerified={Boolean(q.data.emailVerified)}
     />
   );
 }

@@ -9,6 +9,8 @@ const DARK_BG = "#080F20";
 const LIGHT_BG = "#F4F7FC";
 const googleMapsApiKey = process.env.GOOGLE_MAPS_API_KEY;
 const iosGoogleMapsApiKey = process.env.IOS_GOOGLE_MAPS_API_KEY;
+const buildProfile = process.env.EAS_BUILD_PROFILE;
+const releaseBuild = buildProfile === "preview" || buildProfile === "production";
 // Firebase file is supplied by the owner (never committed). Without it the app builds but cannot receive Android push.
 const googleServicesFile = process.env.GOOGLE_SERVICES_JSON ?? "./google-services.json";
 
@@ -60,8 +62,18 @@ const config: ExpoConfig = {
     ],
   },
   plugins: [
-    "expo-dev-client",
-    ["expo-build-properties", { android: { enableMinifyInReleaseBuilds: true, enableShrinkResourcesInReleaseBuilds: true } }],
+    ...(!releaseBuild ? ["expo-dev-client"] : []),
+    "./plugins/withBackgroundVolumeListener.js",
+    [
+      "expo-build-properties",
+      {
+        android: {
+          enableMinifyInReleaseBuilds: true,
+          enableShrinkResourcesInReleaseBuilds: true,
+          ...(buildProfile === "preview" ? { buildArchs: ["arm64-v8a"] } : {}),
+        },
+      },
+    ],
     "expo-router",
     ["expo-secure-store", { faceIDPermission: false }],
     "expo-localization",

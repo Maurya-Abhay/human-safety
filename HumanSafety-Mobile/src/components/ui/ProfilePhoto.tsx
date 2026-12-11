@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { Image, View } from "react-native";
+import { API_V1_PREFIX } from "@/api/client";
 import { client } from "@/api/instance";
 import { EP, buildPath } from "@/api/endpoint-map";
 import { env } from "@/config/env";
@@ -27,7 +28,7 @@ export function ProfilePhoto({ uri, size = 88, label }: { uri: string | null; si
       .then((headers) => {
         const base = new URL(env.apiOrigin);
         const imageUrl = new URL(uri, base);
-        const expectedPath = new URL(buildPath(EP.profileAvatarGet), base).pathname;
+        const expectedPath = new URL(`${API_V1_PREFIX}${buildPath(EP.profileAvatarGet)}`, base).pathname;
         if (imageUrl.origin !== base.origin || imageUrl.pathname !== expectedPath) {
           throw new Error("Unexpected profile photo URL.");
         }

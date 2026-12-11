@@ -1,7 +1,7 @@
 {
   "generatedFrom": "HumanSafety-Next src/app/api/**/route.ts",
-  "routeCount": 191,
-  "methodCount": 245,
+  "routeCount": 195,
+  "methodCount": 251,
   "routes": {
     "/v1/admin/attachments/{attachmentId}": [
       "GET"
@@ -147,6 +147,9 @@
       "POST"
     ],
     "/v1/auth/token/refresh": [
+      "POST"
+    ],
+    "/v1/auth/web-session": [
       "POST"
     ],
     "/v1/billing/orders": [
@@ -525,6 +528,17 @@
     ],
     "/v1/profile/entitlements": [
       "GET"
+    ],
+    "/v1/profile/phone/request-verification": [
+      "POST"
+    ],
+    "/v1/profile/phone/verify": [
+      "POST"
+    ],
+    "/v1/protection/activity": [
+      "GET",
+      "PUT",
+      "DELETE"
     ],
     "/v1/public/app-release": [
       "GET"

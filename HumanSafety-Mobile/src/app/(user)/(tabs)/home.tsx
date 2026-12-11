@@ -5,7 +5,7 @@ import { router } from "expo-router";
 import * as Location from "expo-location";
 import { api } from "@/api/instance";
 import { isApiError } from "@/api/errors";
-import { Badge, Button, Card, EmptyState, Icon, Loading, Notice, Row, Screen, Section, Stat, Text } from "@/components/ui";
+import { Badge, Button, Card, EmptyState, Icon, Loading, Notice, ProfilePhoto, Row, Screen, Section, Stat, Text } from "@/components/ui";
 import { Gradient } from "@/components/ui/Gradient";
 import { useApiQuery } from "@/hooks/useApi";
 import { useAuth } from "@/providers/AuthProvider";
@@ -32,6 +32,7 @@ export default function Home() {
   const safety = useSafety();
   const [coords, setCoords] = useState<{ lat: number; lng: number } | null>(null);
 
+  const profile = useApiQuery(["profile"], () => api.profile.get());
   const unread = useApiQuery(["unread"], () => api.notifications.unread(), { refetchInterval: 60_000 });
   const incoming = useApiQuery(["incoming-alerts", "home"], () => api.emergencies.incoming(), { refetchInterval: 20_000 });
   const active = useApiQuery(
@@ -89,6 +90,7 @@ export default function Home() {
     .filter((c) => ["scheduled", "reminded", "snoozed", "overdue"].includes(c.state))
     .sort((a, b) => (a.dueAt ?? "").localeCompare(b.dueAt ?? ""))[0];
   const activeContacts = contacts.data?.items.filter((c) => c.state === "active" && c.consent).length ?? 0;
+  const displayName = profile.data?.displayName || user?.displayName;
 
   const enableLocation = async () => {
     if ((await ensureForegroundPermission()) === "granted") {
@@ -116,7 +118,7 @@ export default function Home() {
         >
           <View style={{ flex: 1, gap: s.xxs ?? 2 }}>
             <Text variant="small" color="muted">{t("home.greeting")}</Text>
-            <Text variant="heading" numberOfLines={1}>{user?.displayName}</Text>
+            <Text variant="heading" numberOfLines={1}>{displayName}</Text>
           </View>
 
           <Pressable
@@ -169,9 +171,13 @@ export default function Home() {
               opacity: pressed ? 0.85 : 1,
             })}
           >
-            <Text style={{ fontFamily: f.xb, color: colors.accent, fontSize: 15 }}>
-              {(user?.displayName ?? "?").trim().charAt(0).toUpperCase()}
-            </Text>
+            {profile.data?.avatarUrl ? (
+              <ProfilePhoto uri={profile.data.avatarUrl} label={t("tab.profile")} size={46} />
+            ) : (
+              <Text style={{ fontFamily: f.xb, color: colors.accent, fontSize: 15 }}>
+                {(displayName ?? "?").trim().charAt(0).toUpperCase()}
+              </Text>
+            )}
           </Pressable>
         </View>
 
@@ -301,6 +307,37 @@ export default function Home() {
               onPress={() => router.push("/(user)/(tabs)/safety")}
             />
           </Card>
+
+          {safety.protection === "on" ? (
+            <Card>
+              <View style={{ gap: s.xs }}>
+                <Text variant="title">{t("home.activity.title")}</Text>
+                <Text>
+                  {safety.activity
+                    ? t(`home.activity.${safety.activity.mode}`)
+                    : t("home.activity.waiting")}
+                </Text>
+                {safety.activity ? (
+                  <Text variant="small" color="muted">
+                    {t("home.activity.location", {
+                      lat: safety.activity.latitude.toFixed(5),
+                      lng: safety.activity.longitude.toFixed(5),
+                    })}
+                  </Text>
+                ) : null}
+                {safety.activity?.speedKmh != null ? (
+                  <Text variant="small" color="muted">
+                    {t("home.activity.speed", { speed: safety.activity.speedKmh })}
+                  </Text>
+                ) : null}
+                {safety.activitySyncStatus !== "idle" ? (
+                  <Text variant="small" color={safety.activitySyncStatus === "failed" ? "danger" : "muted"}>
+                    {t(`home.activity.sync.${safety.activitySyncStatus}`)}
+                  </Text>
+                ) : null}
+              </View>
+            </Card>
+          ) : null}
 
           {/* Next Check-In */}
           <Section title={t("home.checkin")}>

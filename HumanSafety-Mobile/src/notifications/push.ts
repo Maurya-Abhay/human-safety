@@ -11,7 +11,19 @@ export function configureNotifications() {
   });
   /* eslint-disable import/namespace -- AndroidImportance is exported via `export *` (verified in SDK 58 typings) */
   if (Platform.OS === "android") {
-    Notifications.setNotificationChannelAsync("safety-alerts", { name: "Safety alerts", importance: Notifications.AndroidImportance.HIGH, vibrationPattern: [0, 250, 250, 250] }).catch(() => undefined);
+    Notifications.setNotificationChannelAsync("safety-alerts-v2", {
+      name: "Safety alerts",
+      importance: Notifications.AndroidImportance.HIGH,
+      lockscreenVisibility: Notifications.AndroidNotificationVisibility.PUBLIC,
+      vibrationPattern: [0, 250, 250, 250],
+    }).catch(() => undefined);
+    Notifications.setNotificationChannelAsync("protection-activity", {
+      name: "Protection activity",
+      importance: Notifications.AndroidImportance.LOW,
+      lockscreenVisibility: Notifications.AndroidNotificationVisibility.PUBLIC,
+      showBadge: false,
+      sound: null,
+    }).catch(() => undefined);
     Notifications.setNotificationChannelAsync("default", { name: "General", importance: Notifications.AndroidImportance.DEFAULT }).catch(() => undefined);
   }
   /* eslint-enable import/namespace */

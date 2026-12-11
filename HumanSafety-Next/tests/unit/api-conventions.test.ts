@@ -17,7 +17,7 @@ const ALLOWED_EXPORTS = new Set(["GET", "POST", "PUT", "PATCH", "DELETE", "HEAD"
 
 // Endpoints that are intentionally reachable without a user or staff session.
 const PUBLIC_PREFIXES = ["public/", "health/", "auth/admin/", "auth/otp/", "auth/password/", "webhooks/", "jobs/"];
-const PUBLIC_EXACT = new Set(["auth/login", "auth/register", "auth/token/refresh", "billing/plans"]);
+const PUBLIC_EXACT = new Set(["auth/login", "auth/register", "auth/token/refresh", "auth/web-session", "billing/plans"]);
 const AUTH_MARKERS = ["userContext(", "orgContext(", "adminContext(", "getSession(", "requireAdmin("];
 
 describe("API route conventions", () => {

@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { Linking, View } from "react-native";
+import * as Notifications from "expo-notifications";
 import { router, useLocalSearchParams } from "expo-router";
 import { useQueryClient } from "@tanstack/react-query";
 import { api } from "@/api/instance";
@@ -12,7 +13,7 @@ import { startAlarm, stopAlarm } from "@/safety/alarm";
 import { useSafety } from "@/safety/SafetyProvider";
 import { fastLocation, isNetworkFailure, sendSos } from "@/safety/sos";
 
-type Phase = "counting" | "working" | "sent" | "queued" | "expired" | "failed";
+type Phase = "counting" | "working" | "sent" | "queued" | "failed";
 
 /**
  * "Did you crash / fall? Are you OK?" A suspected crash or fall opens this screen with a loud alarm and a countdown.
@@ -20,7 +21,7 @@ type Phase = "counting" | "working" | "sent" | "queued" | "expired" | "failed";
  * - "I need help" sends the alert now.
  * - If nobody answers and the person turned on automatic alerts, the alert is sent when the countdown ends. The server also
  *   sends it at the same deadline, so it still goes out if this phone was damaged or switched off in the meantime.
- * - If automatic alerts are off, nothing is sent on timeout; the screen says so and offers to send.
+ * - If automatic alerts are off, nothing is sent on timeout and the screen closes.
  */
 export default function SafetyConfirm() {
   const { t } = useI18n();
@@ -32,11 +33,14 @@ export default function SafetyConfirm() {
   const { reportFalseAlarm } = useSafety();
 
   const p = useLocalSearchParams<{ eventId?: string; kind?: string; deadline?: string; auto?: string }>();
-  const kind = p.kind === "fall" ? "fall" : "crash";
+  const kind = p.kind === "fall" ? "fall" : p.kind === "hardware" ? "hardware" : "crash";
   const eventId = p.eventId || "";
   const auto = p.auto === "1";
 
-  const [deadline] = useState(() => (Number(p.deadline) > Date.now() ? Number(p.deadline) : Date.now() + 30_000));
+  const [deadline] = useState(() => {
+    const requestedDeadline = p.deadline ? Number(p.deadline) : NaN;
+    return Number.isFinite(requestedDeadline) ? Math.max(requestedDeadline, Date.now()) : Date.now() + (kind === "hardware" ? 15_000 : 30_000);
+  });
   const [left, setLeft] = useState(() => Math.max(0, Math.ceil((deadline - Date.now()) / 1000)));
   const [phase, setPhase] = useState<Phase>("counting");
   const done = useRef(false);
@@ -53,9 +57,10 @@ export default function SafetyConfirm() {
   const sendDirect = useCallback(async () => {
     const location = await fastLocation();
     const outcome = await sendSos({
-      category: kind === "crash" ? "accident" : "medical",
-      note: kind === "crash" ? t("conf.note.crash") : t("conf.note.fall"),
+      category: kind === "crash" ? "accident" : kind === "fall" ? "medical" : "personal-safety",
+      note: kind === "crash" ? t("conf.note.crash") : kind === "fall" ? t("conf.note.fall") : t("conf.note.hardware"),
       location,
+      ...(kind === "hardware" ? { triggerSource: "hardware" as const } : {}),
     });
     if (outcome.status === "sent") return openEmergency(outcome.emergency.id);
     setPhase(outcome.status === "queued" ? "queued" : "failed");
@@ -93,7 +98,12 @@ export default function SafetyConfirm() {
     done.current = true;
     stopAlarm();
     if (!auto) {
-      setPhase("expired");
+      if (eventId) {
+        api.deviceEvents.dismiss(eventId).catch((error: unknown) => {
+          console.warn("Could not close the timed-out safety confirmation.", error instanceof Error ? error.name : "unknown");
+        });
+      }
+      router.replace("/(user)/(tabs)/home");
       return;
     }
     setPhase("working");
@@ -114,6 +124,11 @@ export default function SafetyConfirm() {
 
   useEffect(() => {
     void startAlarm().catch(() => undefined);
+    Notifications.getPresentedNotificationsAsync()
+      .then((items) => Promise.all(items
+        .filter((item) => item.request.content.data?.type === "safety.confirm")
+        .map((item) => Notifications.dismissNotificationAsync(item.request.identifier))))
+      .catch((error: unknown) => console.warn("Could not dismiss the pending safety confirmation notification.", error instanceof Error ? error.name : "unknown"));
     return () => stopAlarm();
   }, []);
 
@@ -161,7 +176,7 @@ export default function SafetyConfirm() {
             </>
           ) : (
             <>
-              {phase === "expired" || phase === "failed" ? (
+              {phase === "failed" ? (
                 <Button
                   title={t("conf.sendNow")}
                   variant="destructive"
@@ -186,7 +201,7 @@ export default function SafetyConfirm() {
     >
       <View style={{ flex: 1, alignItems: "center", justifyContent: "center", gap: s.md }}>
         <Text variant="heading" color="danger" style={{ textAlign: "center" }}>
-          {t(kind === "crash" ? "conf.crash" : "conf.fall")}
+          {t(kind === "crash" ? "conf.crash" : kind === "fall" ? "conf.fall" : "conf.hardware")}
         </Text>
         {phase === "counting" ? (
           <>
@@ -202,7 +217,6 @@ export default function SafetyConfirm() {
         {phase === "working" ? <Text variant="title">{t("cd.sending")}</Text> : null}
         {phase === "sent" ? <Notice tone="success" title={t("conf.sent.title")}>{t("conf.sent.body")}</Notice> : null}
         {phase === "queued" ? <Notice tone="warning" title={t("cd.queued.title")}>{t("cd.queued.body")}</Notice> : null}
-        {phase === "expired" ? <Notice tone="warning" title={t("conf.expired.title")}>{t("conf.expired.body")}</Notice> : null}
         {phase === "failed" ? <Notice tone="danger" title={t("cd.rejected.title")}>{t("conf.failed.body")}</Notice> : null}
       </View>
     </Screen>

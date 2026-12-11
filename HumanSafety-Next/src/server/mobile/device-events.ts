@@ -4,11 +4,11 @@ import { hasConsent } from "@/server/mobile/consent";
 import { createEmergency } from "@/server/mobile/emergency";
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
-export const EVENT_CATEGORY = { "crash-suspected": "accident", "fall-suspected": "medical" } as const;
-export const EVENT_SOURCE = { "crash-suspected": "crash", "fall-suspected": "fall" } as const;
+export const EVENT_CATEGORY = { "crash-suspected": "accident", "fall-suspected": "medical", "sos-hardware-trigger": "personal-safety" } as const;
+export const EVENT_SOURCE = { "crash-suspected": "crash", "fall-suspected": "fall", "sos-hardware-trigger": "hardware" } as const;
 
 /**
- * Turns an unanswered crash/fall event into an emergency, ONLY when the person pre-approved it (`auto-sos` consent) and the
+ * Turns an unanswered eligible event into an emergency, ONLY when the person pre-approved it (`auto-sos` consent) and the
  * countdown they were shown has run out. A person who answered ("I'm fine" or "I need help") is never touched, because the
  * claim below only matches events still waiting. Used by the app when its countdown reaches zero and by a scheduled job for
  * the case where the phone was damaged or switched off during the countdown.
@@ -19,7 +19,8 @@ export async function autoConfirmEvent(eventId: string, expectedUserId?: string)
   const peek = await DeviceEvent.findOne({ _id: eventId, ...(expectedUserId ? { userId: expectedUserId } : {}) }).lean() as any;
   if (!peek || peek.state !== "received" || !peek.autoConfirmAt) return { outcome: "not-waiting" };
   if (peek.autoConfirmAt.getTime() > Date.now() + 1500) return { outcome: "not-due" };
-  if (!(await hasConsent(String(peek.userId), "auto-sos")) || !(await hasConsent(String(peek.userId), "device-events"))) {
+  const needsDeviceEventsConsent = peek.type !== "sos-hardware-trigger";
+  if (!(await hasConsent(String(peek.userId), "auto-sos")) || (needsDeviceEventsConsent && !(await hasConsent(String(peek.userId), "device-events")))) {
     await DeviceEvent.updateOne({ _id: eventId, state: "received" }, { $set: { state: "expired", resolvedAt: new Date() } });
     return { outcome: "no-consent" };
   }

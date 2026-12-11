@@ -18,6 +18,15 @@ describe("notification deep links (types/data as produced by the backend)", () =
     expect(routeForNotification("emergency.alert", { emergencyId: "e1", ownerId: "u2" }, "user")).toEqual({ pathname: "/(user)/safety/alert/[id]", params: { id: "e1" } });
     expect(routeForNotification("emergency.org_shared", { emergencyId: "e1" }, "user")?.pathname).toBe("/(user)/sos/[id]");
   });
+  test("hardware confirmation notifications preserve the deadline and auto-confirm consent", () => {
+    expect(routeForNotification("safety.confirm", { eventId: "event-1", kind: "hardware", deadline: "12345", auto: "1" }, "user")).toEqual({
+      pathname: "/(user)/safety/confirm",
+      params: { eventId: "event-1", kind: "hardware", deadline: "12345", auto: "1" },
+    });
+  });
+  test("Protection Mode notification opens the activity screen", () => {
+    expect(routeForNotification("protection.activity", {}, "user")).toEqual({ pathname: "/(user)/(tabs)/home" });
+  });
   test("missing or malformed data never crashes, it falls back to the inbox", () => {
     expect(routeForNotification("case.update", undefined, "user")?.pathname).toBe("/(user)/notifications");
     expect(routeForNotification("case.update", { requestId: 42 }, "user")?.pathname).toBe("/(user)/notifications");

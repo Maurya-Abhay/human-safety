@@ -51,6 +51,8 @@ export const EP = {
   orgApplicationLink: e("POST", "/org/applications/{applicationId}/link", "shared", "user", "(user)/organization-applications"),
   emailRequest: e("POST", "/profile/email/request-verification", "shared", "user", "settings/edit-profile"),
   emailVerify: e("POST", "/profile/email/verify", "shared", "user", "settings/edit-profile"),
+  phoneRequest: e("POST", "/profile/phone/request-verification", "shared", "user", "settings/edit-profile"),
+  phoneVerify: e("POST", "/profile/phone/verify", "shared", "user", "settings/edit-profile"),
   consentsGet: e("GET", "/privacy/consents", "shared", "user", "settings/privacy, consent gates"),
   consentRecord: e("POST", "/privacy/consents", "shared", "user", "settings/privacy, consent gates"),
   supportList: e("GET", "/support/tickets", "shared", "user", "support/index"),
@@ -73,6 +75,8 @@ export const EP = {
   emergencyAcknowledge: e("POST", "/emergencies/{emergencyId}/recipients/{recipientId}/acknowledge", "user", "user", "safety/alert/[id]"),
   sosPrefsGet: e("GET", "/sos-preferences", "user", "user", "safety/protection, safety/org-sharing, SafetyProvider"),
   sosPrefsPut: e("PUT", "/sos-preferences", "user", "user", "safety/protection, safety/org-sharing"),
+  protectionActivityPut: e("PUT", "/protection/activity", "user", "user", "Protection Mode activity sync"),
+  protectionActivityDelete: e("DELETE", "/protection/activity", "user", "user", "Protection Mode stop"),
   entitlements: e("GET", "/profile/entitlements", "user", "user", "vip/index"),
   locationSharesIncoming: e("GET", "/location-shares/incoming", "user", "user", "safety/alerts"),
   subscriptionCreate: e("POST", "/billing/subscriptions", "user", "user", "vip/index"),
@@ -199,11 +203,13 @@ export const EP = {
  * because the backend contract is incomplete or the feature is out of scope. See docs/API_AUDIT.md (gap IDs).
  */
 export const NOT_CONNECTED = [
+  { method: "POST", path: "/auth/web-session", gap: "OUT-OF-SCOPE", why: "Creates an HttpOnly cookie session for the private website dashboard; the mobile app uses bearer-token sign-in." },
   { method: "GET", path: "/families/{familyId}/invite-links", gap: "G-NEW", why: "Lists active invitation links; the app shows the one just created and can revoke it, a list screen is not built yet." },
   { method: "POST", path: "/billing/orders", gap: "G-06", why: "Razorpay web checkout; not valid for in-app digital purchases and no store-billing endpoint exists." },
   { method: "POST", path: "/billing/payments/verify", gap: "G-06", why: "Razorpay signature check for the web checkout." },
   { method: "POST", path: "/billing/refund-requests", gap: "G-07", why: "Needs a paymentId but no endpoint lists the user's payments." },
   { method: "POST", path: "/public/organization-applications/status", gap: "OUT-OF-SCOPE", why: "Public-website application workflow; organizations apply on the website." },
+  { method: "GET", path: "/protection/activity", gap: "OUT-OF-SCOPE", why: "The authenticated website dashboard reads this endpoint directly; mobile app API access is not needed." },
 ] as const;
 
 export function buildPath(ep: Endpoint, params: Record<string, string> = {}): string {

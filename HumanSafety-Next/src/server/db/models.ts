@@ -54,8 +54,9 @@ adminPasswordResetSchema.index({ staffId: 1, usedAt: 1, createdAt: -1 });
 
 const otpSchema = new Schema({
   target: { type: String, required: true, index: true },
+  userId: { type: Schema.Types.ObjectId, default: null, index: true },
   otpHash: { type: String, required: true, select: false },
-  purpose: { type: String, enum: ["register", "login", "reset", "email"], required: true },
+  purpose: { type: String, enum: ["register", "login", "reset", "email", "phone-change"], required: true },
   expiresAt: { type: Date, required: true, index: { expireAfterSeconds: 0 } },
   attempts: { type: Number, default: 0 },
   consumedAt: { type: Date, default: null },
@@ -627,6 +628,22 @@ const deviceSchema = new Schema({
 }, baseOptions);
 deviceSchema.index({ userId: 1, installationId: 1 }, { unique: true });
 
+const protectionActivitySchema = new Schema({
+  userId: { type: Schema.Types.ObjectId, required: true },
+  deviceId: { type: Schema.Types.ObjectId, required: true },
+  mode: { type: String, enum: ["unknown", "stationary", "walking", "riding"], required: true },
+  speedKmh: { type: Number, min: 0, max: 400, default: null },
+  location: {
+    lat: { type: Number, min: -90, max: 90 },
+    lng: { type: Number, min: -180, max: 180 },
+    accuracy: { type: Number, min: 0, max: 100000 },
+    capturedAt: Date,
+  },
+  expiresAt: { type: Date, required: true },
+}, baseOptions);
+protectionActivitySchema.index({ userId: 1, deviceId: 1 }, { unique: true });
+protectionActivitySchema.index({ expiresAt: 1 }, { expireAfterSeconds: 0 });
+
 const refreshTokenSchema = new Schema({
   tokenHash: { type: String, required: true, unique: true, select: false },
   familyId: { type: String, required: true, index: true },
@@ -872,6 +889,7 @@ export const FamilyInviteLink = mongoose.models.FamilyInviteLink ?? mongoose.mod
 export const SupportMessage = mongoose.models.SupportMessage ?? mongoose.model("SupportMessage", supportMessageSchema);
 export const SystemSetting = mongoose.models.SystemSetting ?? mongoose.model("SystemSetting", systemSettingSchema);
 export const Device = mongoose.models.Device ?? mongoose.model("Device", deviceSchema);
+export const ProtectionActivity = mongoose.models.ProtectionActivity ?? mongoose.model("ProtectionActivity", protectionActivitySchema);
 export const RefreshToken = mongoose.models.RefreshToken ?? mongoose.model("RefreshToken", refreshTokenSchema);
 export const ConsentRecord = mongoose.models.ConsentRecord ?? mongoose.model("ConsentRecord", consentRecordSchema);
 export const PrivacyRequest = mongoose.models.PrivacyRequest ?? mongoose.model("PrivacyRequest", privacyRequestSchema);

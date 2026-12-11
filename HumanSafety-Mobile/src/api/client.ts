@@ -33,6 +33,7 @@ interface Envelope<T> {
   meta?: { requestId?: string };
 }
 
+export const API_V1_PREFIX = "/api/v1";
 const DEFAULT_TIMEOUT_MS = 15_000;
 const EARLY_REFRESH_MS = 30_000;
 
@@ -143,7 +144,7 @@ export class ApiClient {
   }
 
   private async send<T>(ep: Endpoint, options: CallOptions, withAuth: boolean): Promise<T> {
-    const url = new URL(`${this.deps.baseUrl}/api/v1${buildPath(ep, options.params)}`);
+    const url = new URL(`${this.deps.baseUrl}${API_V1_PREFIX}${buildPath(ep, options.params)}`);
     for (const [key, value] of Object.entries(options.query ?? {})) if (value !== undefined && value !== null) url.searchParams.set(key, String(value));
 
     const headers: Record<string, string> = { Accept: "application/json" };

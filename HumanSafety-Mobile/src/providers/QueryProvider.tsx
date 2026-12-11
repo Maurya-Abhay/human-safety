@@ -8,7 +8,7 @@ export function createQueryClient() {
   return new QueryClient({
     defaultOptions: {
       queries: {
-        staleTime: 30_000,
+        staleTime: 60_000,
         gcTime: 5 * 60_000, // in-memory only: nothing is persisted to disk
         refetchOnWindowFocus: false,
         retry: (count, error) =>

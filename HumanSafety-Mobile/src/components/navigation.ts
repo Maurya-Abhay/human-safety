@@ -1,4 +1,11 @@
+import { router } from "expo-router";
 import { useTheme } from "@/theme/ThemeProvider";
+
+export function handleAndroidBack() {
+  if (!router.canGoBack()) return false;
+  router.back();
+  return true;
+}
 
 export function useStackOptions() {
   const { colors } = useTheme();

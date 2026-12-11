@@ -147,6 +147,12 @@ function HeroSection() {
             >
               How it works
             </Link>
+            <Link
+              href="/my-safety"
+              className="inline-flex h-11 items-center gap-2 rounded-xl border border-blue-200 bg-blue-50 px-5 text-sm font-semibold text-blue-800 transition hover:border-blue-400 dark:border-blue-900 dark:bg-blue-950/40 dark:text-blue-200"
+            >
+              My Safety
+            </Link>
           </div>
 
           <div className="mt-7 flex flex-wrap gap-x-5 gap-y-3 text-xs font-medium text-slate-500 dark:text-slate-400">

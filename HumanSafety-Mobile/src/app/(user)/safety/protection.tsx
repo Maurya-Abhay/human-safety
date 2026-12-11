@@ -101,7 +101,7 @@ export default function Protection() {
   return (
     <Screen>
       <View style={{ paddingTop: s.md, gap: s.md }}>
-        <Notice tone="info">{t("prot.intro")}</Notice>
+        <Notice tone="info">{t("prot.intro")} {t("prot.activity.privacy")}</Notice>
         {message ? <Notice tone="warning">{message}</Notice> : null}
 
         <Section title={t("prot.hw.title")}>

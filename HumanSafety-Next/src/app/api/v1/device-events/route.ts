@@ -16,7 +16,8 @@ const schema = z.object({
   // Minimal, allowlisted summary values only. Raw sensor streams and audio are never accepted.
   summary: z.object({ peakG: z.number().min(0).max(200), speedKmh: z.number().min(0).max(400), durationMs: z.number().int().min(0).max(600000), impactCount: z.number().int().min(0).max(100) }).partial().strict().default({}),
   locationSnapshot: coordinateSchema.optional(),
-  /** Crash/fall only. The countdown the person is shown; needs the `auto-sos` consent. If it runs out unanswered, the alert is sent. */
+  confirmationRequired: z.boolean().optional(),
+  /** Confirmed hardware gestures and crash/fall only. Requires `auto-sos` consent. */
   autoConfirmAfterSeconds: z.number().int().min(10).max(60).optional(),
 });
 
@@ -29,9 +30,8 @@ export const GET = route(async (request: NextRequest) => {
 });
 
 /**
- * Receives a device-derived event summary from a signed-in, consented device. Suspected crashes and falls are only
- * recorded: the person must confirm before an emergency is created. A hardware SOS press is an explicit action, so it
- * creates the emergency straight away. Nothing is inferred from telemetry on the server.
+ * Receives a device-derived event summary from a signed-in device. Suspected crashes and falls, and staged hardware SOS
+ * gestures, are only recorded until confirmed. Legacy explicit hardware events still create an emergency immediately.
  */
 export const POST = route(async (request: NextRequest) => {
   const ctx = await userContext(request, { rate: { key: "device-event", limit: 20 } });
@@ -42,13 +42,21 @@ export const POST = route(async (request: NextRequest) => {
   const existing = await DeviceEvent.findOne({ userId: ctx.userId, idempotencyKey: key }).lean();
   if (existing) return success({ ...dto(existing), repeated: true }, ctx.requestId);
 
-  if (!(await hasConsent(ctx.userId, "device-events"))) throw new HttpError(403, "CONSENT_REQUIRED", "Record consent to device-events before the app sends device event summaries.");
+  if (body.confirmationRequired && body.type !== "sos-hardware-trigger") {
+    throw new HttpError(422, "INVALID_CONFIRMATION_MODE", "Only a hardware SOS gesture can request staged confirmation.");
+  }
+  const stagedHardware = body.type === "sos-hardware-trigger" && body.confirmationRequired === true;
+  if (!(await hasConsent(ctx.userId, "device-events")) && !stagedHardware) {
+    throw new HttpError(403, "CONSENT_REQUIRED", "Record consent to device-events before the app sends device event summaries.");
+  }
   const occurredAt = new Date(body.occurredAt);
   if (occurredAt.getTime() > Date.now() + 2 * 60_000 || occurredAt.getTime() < Date.now() - 24 * 3600_000) throw new HttpError(422, "INVALID_TIMESTAMP", "occurredAt must be within the last 24 hours and not in the future.");
   if ((await DeviceEvent.countDocuments({ userId: ctx.userId, deviceId: ctx.deviceId, createdAt: { $gt: new Date(Date.now() - 24 * 3600_000) } })) >= 50) throw new HttpError(429, "RATE_LIMITED", "This device has sent too many events today.");
 
   if (body.autoConfirmAfterSeconds !== undefined) {
-    if (body.type === "sos-hardware-trigger") throw new HttpError(422, "AUTO_CONFIRM_NOT_APPLICABLE", "A hardware SOS press already creates the emergency; it has no countdown.");
+    if (body.type === "sos-hardware-trigger" && !stagedHardware) {
+      throw new HttpError(422, "AUTO_CONFIRM_NOT_APPLICABLE", "A hardware SOS countdown must request staged confirmation.");
+    }
     if (!(await hasConsent(ctx.userId, "auto-sos"))) throw new HttpError(403, "CONSENT_REQUIRED", "Record consent to auto-sos before arming an automatic alert.");
   }
   const autoConfirmAt = body.autoConfirmAfterSeconds !== undefined ? new Date(Date.now() + body.autoConfirmAfterSeconds * 1000) : null;
@@ -61,7 +69,7 @@ export const POST = route(async (request: NextRequest) => {
   }
   await AuditLog.create({ actorId: ctx.userId, actorType: "user", action: "device_event.received", resourceType: "device-event", resourceId: String(event._id), requestId: ctx.requestId, metadata: { type: body.type } });
 
-  if (body.type === "sos-hardware-trigger") {
+  if (body.type === "sos-hardware-trigger" && !stagedHardware) {
     const emergency = await createEmergency({ id: ctx.userId, displayName: ctx.user.displayName, vipActive: ctx.user.vipActive }, { category: "personal-safety", triggerSource: "hardware", locationSnapshot: body.locationSnapshot }, `device-event:${event._id}`);
     await DeviceEvent.updateOne({ _id: event._id }, { $set: { state: "confirmed", emergencyId: emergency.id, resolvedAt: new Date() } });
     return success({ id: String(event._id), state: "confirmed", emergency, action: "emergency-created" }, ctx.requestId);

@@ -91,19 +91,21 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     client.onSessionEnded(clearLocal);
     (async () => {
-      const saved = await prefs.get("intent").catch(() => null);
-      if (saved === "organization" || saved === "user") {
-        intentRef.current = saved;
-        setIntentState(saved);
-      }
       try {
-        if (!(await client.restore())) {
+        const [saved, restored] = await Promise.all([
+          prefs.get("intent").catch(() => null),
+          client.restore(),
+        ]);
+        if (saved === "organization" || saved === "user") {
+          intentRef.current = saved;
+          setIntentState(saved);
+        }
+        if (!restored) {
           setStatus("signedOut");
           return;
         }
-        const session = await api.auth.session();
+        const [session] = await Promise.all([api.auth.session(), loadMemberships()]);
         setUser({ id: session.id, displayName: session.displayName, phone: session.phone });
-        await loadMemberships();
         setStatus("signedIn");
       } catch (e) {
         // A network failure at launch must not destroy a valid session; only authoritative failures end it (client handles that).

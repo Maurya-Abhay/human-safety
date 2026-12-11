@@ -1,11 +1,10 @@
 #!/usr/bin/env node
 // Builds a snapshot of the REAL backend route handlers (method + path) from the Next.js source, and cross-checks
-// it against the headings in API.md. Usage: node scripts/extract-backend-routes.mjs <path-to-HumanSafety-Next>
+// it against the headings in API.md. The backend path defaults to the sibling HumanSafety-Next directory.
 import { readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
-import { join, relative, sep } from "node:path";
+import { join, relative, resolve, sep } from "node:path";
 
-const root = process.argv[2];
-if (!root) { console.error("Usage: extract-backend-routes.mjs <backend-root>"); process.exit(1); }
+const root = resolve(process.argv[2] ?? join(process.cwd(), "..", "HumanSafety-Next"));
 const apiDir = join(root, "src", "app", "api");
 
 function walk(dir) {

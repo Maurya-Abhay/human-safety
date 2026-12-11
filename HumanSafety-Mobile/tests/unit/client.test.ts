@@ -32,6 +32,18 @@ describe("ApiClient", () => {
     expect((calls[0]!.init.headers as Record<string, string>).Authorization).toBeUndefined();
   });
 
+  test("sends avatar uploads as multipart without overriding the generated boundary", async () => {
+    const { client, calls } = setup(() => ok({ avatarUrl: "/api/v1/profile/avatar" }));
+    await client.setTokens(pair(1));
+    const form = new FormData();
+
+    await client.call(EP.profileAvatarUpload, { form });
+
+    expect(calls[0]!.init.body).toBe(form);
+    expect((calls[0]!.init.headers as Record<string, string>).Authorization).toBe("Bearer access-1");
+    expect((calls[0]!.init.headers as Record<string, string>)["Content-Type"]).toBeUndefined();
+  });
+
   test("maps the backend error envelope, keeping code, status and requestId", async () => {
     const { client } = setup(() => fail(429, "RATE_LIMITED", "Too many"));
     const err = await client.call(EP.login, { body: {} }).catch((e) => e);

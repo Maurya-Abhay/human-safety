@@ -169,6 +169,8 @@ export interface IncomingAlertItem { emergencyId: string; recipientId: string; o
 export interface IncomingAlertDetail { emergencyId: string; recipientId: string; ownerName: string; ownerPhone: string | null; category: EmergencyCategory; triggerSource: string; note: string | null; state: EmergencyState; createdAt: string; location: { lat: number; lng: number; accuracy: number | null; capturedAt: string | null } | null; myResponse: "seen" | "safe" | "needs-help" | null; notice: string }
 export interface IncomingShareItem { id: string; ownerName: string; purpose: string; precision: "approximate" | "precise"; state: string; expiresAt: string; createdAt: string }
 export type DeviceEventKind = "crash-suspected" | "fall-suspected" | "sos-hardware-trigger";
-export interface DeviceEventInput { type: DeviceEventKind; occurredAt: string; confidence?: number; summary?: { peakG?: number; speedKmh?: number; durationMs?: number; impactCount?: number }; locationSnapshot?: Coordinates; autoConfirmAfterSeconds?: number }
+export interface DeviceEventInput { type: DeviceEventKind; occurredAt: string; confidence?: number; summary?: { peakG?: number; speedKmh?: number; durationMs?: number; impactCount?: number }; locationSnapshot?: Coordinates; confirmationRequired?: boolean; autoConfirmAfterSeconds?: number }
 export interface DeviceEventCreated { id: string; state: string; action: "ask-user-to-confirm" | "emergency-created"; autoConfirmAt?: string | null; emergency?: EmergencyCreated; repeated?: boolean }
+export type ProtectionMode = "unknown" | "stationary" | "walking" | "riding";
+export interface ProtectionActivityInput { mode: ProtectionMode; speedKmh: number | null; location: Coordinates }
 export interface SubscriptionCheckout { keyId: string; checkoutUrl: string | null; subscriptionId: string; internalSubscriptionId: string }

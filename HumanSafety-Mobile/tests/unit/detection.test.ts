@@ -1,4 +1,4 @@
-import { MotionDetector, PressCounter, ShakeDetector, type Sample } from "@/safety/detection";
+import { classifySpeed, MotionDetector, ShakeDetector, VolumeHoldDetector, type Sample } from "@/safety/detection";
 
 /** Builds a 50 Hz series from segments of [durationMs, g]. Gravity is on z so the magnitude equals g. */
 function series(segments: [number, number][], startMs = 0): Sample[] {
@@ -64,14 +64,25 @@ describe("hardware gestures", () => {
     for (let i = 0; i < 40; i++) steps.push({ t: i * 500, x: 0, y: 0, z: i % 2 ? 1.9 : 1 });
     expect(steps.some((s) => walk.push(s))).toBe(false);
   });
-  it("volume: three presses within two seconds, then a cooldown", () => {
-    const counter = new PressCounter();
-    expect([counter.press(0), counter.press(500), counter.press(900)]).toEqual([false, false, true]);
-    expect(counter.press(1200)).toBe(false);
-    expect(counter.press(1400)).toBe(false);
+  it("volume: repeated changes spanning three seconds trigger once, then cool down", () => {
+    const hold = new VolumeHoldDetector();
+    expect(hold.change(0)).toBe(false);
+    expect(hold.change(500)).toBe(false);
+    let triggered = false;
+    for (let t = 600; t <= 3000; t += 100) triggered = hold.change(t) || triggered;
+    expect(triggered).toBe(true);
+    expect(hold.change(3100)).toBe(false);
   });
-  it("volume: slow presses do not count", () => {
-    const counter = new PressCounter();
-    expect([counter.press(0), counter.press(2500), counter.press(5000)]).toEqual([false, false, false]);
+  it("volume: gaps between changes reset the estimated hold", () => {
+    const hold = new VolumeHoldDetector();
+    expect([hold.change(0), hold.change(700), hold.change(1400), hold.change(2100), hold.change(2800), hold.change(3500)]).toEqual([
+      false, false, false, false, false, false,
+    ]);
+  });
+  it("estimates stationary, walking, and riding from valid GPS speed", () => {
+    expect(classifySpeed(null)).toBe("unknown");
+    expect(classifySpeed(0.2)).toBe("stationary");
+    expect(classifySpeed(1.5)).toBe("walking");
+    expect(classifySpeed(5)).toBe("riding");
   });
 });

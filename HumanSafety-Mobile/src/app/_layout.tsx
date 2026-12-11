@@ -1,5 +1,5 @@
 import React, { useEffect } from "react";
-import { View } from "react-native";
+import { BackHandler, Platform, View } from "react-native";
 import { Stack } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import * as SplashScreen from "expo-splash-screen";
@@ -14,12 +14,13 @@ import { SafeAreaProvider } from "react-native-safe-area-context";
 import { configError } from "@/api/instance";
 import { BrandHeader, Notice, Screen, Text } from "@/components/ui";
 import { OfflineBanner } from "@/components/OfflineBanner";
-import { AuthProvider, useAuth } from "@/providers/AuthProvider";
+import { AuthProvider } from "@/providers/AuthProvider";
 import { QueryProvider } from "@/providers/QueryProvider";
 import { ToastProvider } from "@/providers/ToastProvider";
 import { I18nProvider, useI18n } from "@/localization/I18nProvider";
 import { ThemeProvider, useTheme } from "@/theme/ThemeProvider";
 import { spacing as tokenSpacing } from "@/theme/tokens";
+import { handleAndroidBack } from "@/components/navigation";
 import { configureNotifications } from "@/notifications/push";
 import { useNotificationRouting } from "@/notifications/useNotificationRouting";
 
@@ -27,7 +28,6 @@ SplashScreen.preventAutoHideAsync().catch(() => undefined);
 configureNotifications();
 
 function Shell() {
-  const { status } = useAuth();
   const { t } = useI18n();
   const theme = useTheme();
   const s = theme.spacing ?? tokenSpacing;
@@ -40,7 +40,13 @@ function Shell() {
 
   useNotificationRouting();
 
-  const ready = status !== "loading" && (fontsReady || !!fontError);
+  useEffect(() => {
+    if (Platform.OS !== "android") return;
+    const subscription = BackHandler.addEventListener("hardwareBackPress", handleAndroidBack);
+    return () => subscription.remove();
+  }, []);
+
+  const ready = fontsReady || !!fontError;
   useEffect(() => {
     if (ready) SplashScreen.hideAsync().catch(() => undefined);
   }, [ready]);

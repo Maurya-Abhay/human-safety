@@ -39,6 +39,8 @@ export function createServices(c: ApiClient) {
       uploadAvatar: (form: FormData) => c.call<{ avatarUrl: string; filename: string; contentType: string; size: number }>(EP.profileAvatarUpload, { form, timeoutMs: 60_000 }),
       emailRequest: (email: string) => c.call<{ requested: boolean }>(EP.emailRequest, { body: { email } }),
       emailVerify: (email: string, otp: string) => c.call<{ verified: boolean; email: string }>(EP.emailVerify, { body: { email, otp } }),
+      phoneRequest: (phone: string) => c.call<{ requested: boolean; expiresInSeconds: number }>(EP.phoneRequest, { body: { phone } }),
+      phoneVerify: (phone: string, otp: string) => c.call<{ updated: boolean; phone: string }>(EP.phoneVerify, { body: { phone, otp } }),
       emergencyDetails: () => c.call<T.EmergencyDetails>(EP.emergencyDetailsGet),
       saveEmergencyDetails: (b: T.EmergencyDetails) => c.call<{ saved: boolean }>(EP.emergencyDetailsPut, { body: b }),
       deleteEmergencyDetails: () => c.call<{ deleted: boolean }>(EP.emergencyDetailsDelete),
@@ -199,6 +201,10 @@ export function createServices(c: ApiClient) {
       autoConfirm: (eventId: string) => c.call<{ state: string; action: string; emergencyId?: string }>(EP.deviceEventAutoConfirm, { params: id("eventId", eventId), body: {}, timeoutMs: 10_000 }),
       confirm: (eventId: string, note?: string) => c.call<unknown>(EP.deviceEventConfirm, { params: id("eventId", eventId), body: note ? { note } : {} }),
       dismiss: (eventId: string) => c.call<{ state: string }>(EP.deviceEventDismiss, { params: id("eventId", eventId), body: {} }),
+    },
+    protectionActivity: {
+      update: (body: T.ProtectionActivityInput) => c.call<{ synced: boolean }>(EP.protectionActivityPut, { body }),
+      clear: () => c.call<{ cleared: boolean }>(EP.protectionActivityDelete),
     },
     peerSupport: {
       availability: () => c.call<T.PeerSupportAvailability>(EP.peerAvailabilityGet),
